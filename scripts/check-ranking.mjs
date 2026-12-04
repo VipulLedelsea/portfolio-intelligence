@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8").replace(/^export default \{/m, "const __default = {");
-const code = `${source}\nexport { rankItem, enforceAiRanking, mergeAiRanking, numbersInText, validateAiRanking, RANKING_SYSTEM_PROMPT, rankModelInput, rejectionHolds, rankingExampleTurns, exampleInput, EXAMPLE_ANSWERS, exampleTerms, advisorVerdicts, liveRecordForModel, RANKING_PROMPT_VERSION };`;
+const code = `${source}\nexport { parseModelJson, rankItem, enforceAiRanking, mergeAiRanking, numbersInText, validateAiRanking, RANKING_SYSTEM_PROMPT, rankModelInput, rejectionHolds, rankingExampleTurns, exampleInput, EXAMPLE_ANSWERS, exampleTerms, advisorVerdicts, liveRecordForModel, RANKING_PROMPT_VERSION };`;
 const rt = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 
 const evid = { proven: { label: "Supertrend", n: 503, win_rate_pct: 45, avg_win_pct: 11.3, avg_loss_pct: -6.2, ev_pct: 1.61, experimental: false },
@@ -67,6 +67,14 @@ const why = Object.fromEntries(liar.rejected.map(r => [r.id, r.reason]));
 assert.equal(why["SUPERTREND:EEE:LONG"], "Not selected by the advisor.");
 assert.match(why["SUPERTREND:BBB:LONG"], /Same sector/);
 assert.equal(why["SUPERTREND:DDD:LONG"], "Not selected by the advisor.", "a passed-target claim needs 0 reward left");
+// the model's common JSON slips are repaired, and real garbage still fails with the raw text kept for diagnosis
+assert.deepEqual(rt.parseModelJson('{"ranked":[{"id":"A","score":70}{"id":"B","score":60}],"rejected":[]}').ranked.map(r => r.id), ["A", "B"], "a missing comma between objects is repaired");
+assert.deepEqual(rt.parseModelJson('Here you go: {"ranked":[{"id":"A","score":70,},],"rejected":[],}').ranked.length, 1, "trailing commas are removed and text around the JSON is ignored");
+assert.deepEqual(rt.parseModelJson('{"headline":"x","ranked":[{"id":"A","score":70,"reason":"fine" "confidence":"Low"}]}').ranked[0].confidence, "Low", "a missing comma between a string and the next key is repaired");
+assert.equal(rt.parseModelJson('{"headline":"a, b","ranked":[{"id":"A","score":70}],"rejected":[{"id":"B","reason":"cut off').rejected[0].id, "B", "a cut-off ending is closed");
+assert.equal(rt.parseModelJson('{"reason":"a } and a { inside, and \\"quotes\\"","ranked":[]}').reason, 'a } and a { inside, and "quotes"', "brackets and quotes inside strings are left alone");
+assert.throws(() => rt.parseModelJson("no json here"), /did not return JSON/);
+try { rt.parseModelJson("{ this is : not [ json"); assert.fail("garbage must not parse"); } catch (error) { assert.ok(error.raw && error.raw.includes("not [ json"), "the raw text is kept on the error"); }
 // the shortlist is capped and example ids from the prompt cannot enter
 const valid = new Set(items.map(item => item.id));
 const out = rt.validateAiRanking({ ranked: [row("SUPERTREND:AAA:LONG", 80, "High"), row("SUPERTREND:AAA:LONG", 70, "High"), row("PATTERN:CCC:LONG", 70, "High")], rejected: [] }, valid);

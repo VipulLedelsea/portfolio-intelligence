@@ -2470,10 +2470,34 @@ const RANKING_JSON_SCHEMA = {
 const AI_SHORTLIST_MAX = 10;
 const WORKERS_AI_RANKING_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
+// Repairs the slips an open model makes in JSON: a missing comma between two values, a trailing comma, a cut-off ending. It never invents values.
+function repairJson(text) {
+  const out = []; const stack = []; let inString = false, escaped = false, last = "";
+  for (const ch of text) {
+    if (inString) { out.push(ch); if (escaped) escaped = false; else if (ch === "\\") escaped = true; else if (ch === '"') { inString = false; last = '"'; } continue; }
+    if (/\s/.test(ch)) { out.push(ch); continue; }
+    if ((ch === '"' || ch === "{" || ch === "[") && "}]\"0123456789el".includes(last) && last !== "") out.push(",");
+    if ((ch === "}" || ch === "]") && last === ",") { for (let i = out.length - 1; i >= 0; i--) { if (out[i] === ",") { out.splice(i, 1); break; } } }
+    if (ch === '"') inString = true;
+    else if (ch === "{" || ch === "[") stack.push(ch === "{" ? "}" : "]");
+    else if (ch === "}" || ch === "]") stack.pop();
+    out.push(ch); last = ch === '"' ? "" : ch;
+  }
+  if (inString) out.push('"');
+  while (stack.length) out.push(stack.pop());
+  return out.join("");
+}
 function parseModelJson(text) {
   const start = text.indexOf("{"), end = text.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("The model did not return JSON");
-  return JSON.parse(text.slice(start, end + 1));
+  if (start < 0) throw new Error("The model did not return JSON");
+  const body = text.slice(start, end > start ? end + 1 : undefined);
+  try { return JSON.parse(body); }
+  catch (error) {
+    try { return JSON.parse(repairJson(text.slice(start))); }
+    catch { /* text after the last bracket is not part of the answer: repair only up to it */ }
+    try { return JSON.parse(repairJson(body)); }
+    catch { const failure = new Error(cleanError(error)); failure.raw = text.slice(0, 3000); throw failure; }
+  }
 }
 
 // Workers AI: an open model that runs on Cloudflare itself, through the AI binding. No API key and no outside account.
@@ -2482,15 +2506,20 @@ async function callWorkersAiRanking(env, input) {
   const body = { messages: [{ role: "system", content: RANKING_SYSTEM_PROMPT }, ...rankingExampleTurns(), { role: "user", content: JSON.stringify(input) }], max_tokens: 5000, temperature: 0 };
   // A model call that hangs is abandoned after 100 seconds, so it can never hold the run open.
   const run = params => Promise.race([env.AI.run(model, params), new Promise((_, reject) => setTimeout(() => reject(new Error("The AI model took too long")), 100000))]);
-  let result;
-  try { result = await run({ ...body, response_format: { type: "json_schema", json_schema: RANKING_JSON_SCHEMA } }); }
-  catch (error) {
-    if (/too long/.test(cleanError(error))) throw error;
-    console.error(`Workers AI json mode failed, retrying plain: ${cleanError(error)}`);
-    result = await run(body);
+  // Three tries, each a little different: the model's JSON mode, then plain, then plain with a touch of variety. A too-slow call ends the run.
+  const attempts = [{ ...body, response_format: { type: "json_schema", json_schema: RANKING_JSON_SCHEMA } }, body, { ...body, temperature: 0.3 }];
+  let lastError = null;
+  for (const params of attempts) {
+    try {
+      const result = await run(params), out = result?.response ?? result;
+      return { parsed: typeof out === "string" ? parseModelJson(out) : out, model };
+    } catch (error) {
+      lastError = error;
+      if (/too long/.test(cleanError(error))) throw error;
+      console.error(`Workers AI ranking attempt failed, trying again: ${cleanError(error)}`);
+    }
   }
-  const out = result?.response ?? result;
-  return { parsed: typeof out === "string" ? parseModelJson(out) : out, model };
+  throw lastError;
 }
 
 async function callRankingModel(env, input) {
@@ -2584,7 +2613,7 @@ async function ensureAiRanking(env, payload, ctx) {
       record.result = validateAiRanking(parsed, validIds);
       record.model = model;
       if (!record.result) record.error = "The model's answer had no usable ranking";
-    } catch (error) { record.error = cleanError(error); console.error(`AI ranking failed: ${record.error}`); }
+    } catch (error) { record.error = cleanError(error); if (error?.raw) record.raw_sample = error.raw; console.error(`AI ranking failed: ${record.error}`); }
     // A failed call (for example the daily AI allowance running out) must not wipe the last good answer: it keeps serving, with its own time,
     // for up to a day. Ideas it never saw are ordered by the rules, as they always are.
     const lastGoodAt = stored?.result_at || (stored?.result ? stored.generated_at : null);
