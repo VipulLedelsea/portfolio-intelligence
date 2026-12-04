@@ -50,6 +50,18 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(decoded.strategies?.first?.id, "PATTERN", "Strategy ids must survive the snake_case key conversion")
     }
 
+    func testSignalOverlaysDecode() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let json = #"{"trail":[{"d":"2026-12-01","v":98.5,"up":true}],"catcher":[{"d":"2026-12-01","v":99.1}],"upper":[{"d":"2026-12-01","v":105}],"lower":[{"d":"2026-12-01","v":95}],"markers":[{"d":"2026-12-01","kind":"BOTTOM"}],"state":{"trail":"UP","trail_days":3,"catcher":"UP","zone":"INSIDE"}}"#
+        let overlays = try decoder.decode(SignalOverlays.self, from: Data(json.utf8))
+        XCTAssertEqual(overlays.state.trailDays, 3)
+        XCTAssertEqual(overlays.trail.first?.up, true)
+        XCTAssertNil(overlays.catcher.first?.up)
+        XCTAssertEqual(overlays.markers.first?.kind, "BOTTOM")
+        XCTAssertTrue(overlays.summary.contains("Trail up for 3 days"))
+    }
+
     func testPairingExpiryParsesFractionalSeconds() throws {
         XCTAssertNotNil(PairingExpiryParser.date(from: "2026-10-31T12:00:00.000Z"))
     }

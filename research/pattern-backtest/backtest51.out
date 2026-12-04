@@ -1,0 +1,69 @@
+
+=== EXIT: Trail exit (close under Smart Trail) ===
+control all stock-days        n=83769 win 38.8% avg 0.15%  days 12.4
+control above 200d            n=49910 win 37.9% avg 0.19%
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 5392 win  49.4% avg   0.32% (vs 200d ctl   0.13, t   1.5) | half1  -0.04% n2706  half2   0.69% n2686
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  527 win  46.7% avg  -0.16% (vs 200d ctl  -0.36, t  -3.8) | half1  -0.03% n294  half2  -0.34% n233
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d <= -1.5%         ] n= 2560 win  52.3% avg   0.76% (vs 200d ctl   0.56, t   3.5) | half1  -0.26% n1071  half2   1.49% n1489
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d > -1.5% (calm)   ] n= 3448 win  47.1% avg  -0.11% (vs 200d ctl  -0.30, t  -5.6) | half1  -0.03% n1864  half2  -0.20% n1584
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d + SPY 5d <= -] n=  295 win  49.2% avg  -0.15% (vs 200d ctl  -0.34, t  -2.5) | half1  -0.04% n144  half2  -0.24% n151
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3442 win  50.1% avg   0.21% (vs 200d ctl   0.02, t   0.3) | half1  -0.13% n1699  half2   0.54% n1743
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  392 win  48.2% avg  -0.09% (vs 200d ctl  -0.29, t  -2.6) | half1   0.03% n221  half2  -0.25% n171
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d <= -1.5%         ] n= 1797 win  52.6% avg   0.49% (vs 200d ctl   0.30, t   2.9) | half1  -0.32% n780  half2   1.12% n1017
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d > -1.5% (calm)   ] n= 1959 win  47.8% avg  -0.09% (vs 200d ctl  -0.28, t  -4.3) | half1   0.04% n1042  half2  -0.23% n917
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d + SPY 5d <= -] n=  228 win  49.6% avg  -0.06% (vs 200d ctl  -0.25, t  -1.6) | half1   0.12% n113  half2  -0.23% n115
+
+=== EXIT: Hold 5 days ===
+control all stock-days        n=95179 win 50.1% avg -0.00%  days 5.0
+control above 200d            n=56623 win 49.7% avg -0.05%
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 4322 win  52.9% avg   0.36% (vs 200d ctl   0.42, t   5.2) | half1   0.13% n1930  half2   0.55% n2392
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  493 win  58.0% avg   0.33% (vs 200d ctl   0.39, t   2.0) | half1   0.67% n247  half2  -0.01% n246
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d <= -1.5%         ] n= 2121 win  53.9% avg   0.53% (vs 200d ctl   0.58, t   4.9) | half1  -0.34% n849  half2   1.12% n1272
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d > -1.5% (calm)   ] n= 2987 win  51.2% avg   0.08% (vs 200d ctl   0.13, t   1.4) | half1   0.28% n1407  half2  -0.10% n1580
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d + SPY 5d <= -] n=  276 win  61.2% avg   0.39% (vs 200d ctl   0.44, t   1.6) | half1   0.69% n129  half2   0.12% n147
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3321 win  53.9% avg   0.46% (vs 200d ctl   0.51, t   5.6) | half1   0.05% n1459  half2   0.78% n1862
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  417 win  61.2% avg   0.54% (vs 200d ctl   0.59, t   2.9) | half1   0.80% n211  half2   0.27% n206
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d <= -1.5%         ] n= 1702 win  56.0% avg   0.77% (vs 200d ctl   0.82, t   6.3) | half1  -0.32% n708  half2   1.54% n994
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d > -1.5% (calm)   ] n= 2053 win  52.1% avg   0.15% (vs 200d ctl   0.20, t   1.8) | half1   0.41% n931  half2  -0.07% n1122
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d + SPY 5d <= -] n=  235 win  64.3% avg   0.62% (vs 200d ctl   0.67, t   2.4) | half1   0.90% n111  half2   0.37% n124
+
+=== EXIT: Hold 10 days ===
+control all stock-days        n=94681 win 51.3% avg 0.23%  days 10.0
+control above 200d            n=56339 win 50.6% avg 0.12%
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 3517 win  56.4% avg   0.73% (vs 200d ctl   0.60, t   5.2) | half1   0.48% n1561  half2   0.92% n1956
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  468 win  56.0% avg   0.61% (vs 200d ctl   0.49, t   1.8) | half1   1.13% n238  half2   0.08% n230
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d <= -1.5%         ] n= 1956 win  57.5% avg   1.01% (vs 200d ctl   0.89, t   5.4) | half1   0.04% n796  half2   1.68% n1160
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d > -1.5% (calm)   ] n= 2463 win  55.1% avg   0.39% (vs 200d ctl   0.27, t   2.0) | half1   0.74% n1205  half2   0.06% n1258
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d + SPY 5d <= -] n=  268 win  55.2% avg   0.76% (vs 200d ctl   0.63, t   1.6) | half1   1.25% n127  half2   0.32% n141
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3008 win  57.0% avg   0.68% (vs 200d ctl   0.55, t   4.5) | half1   0.31% n1336  half2   0.97% n1672
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  408 win  56.4% avg   0.59% (vs 200d ctl   0.47, t   1.6) | half1   1.07% n210  half2   0.08% n198
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d <= -1.5%         ] n= 1620 win  58.3% avg   1.05% (vs 200d ctl   0.93, t   5.5) | half1   0.03% n683  half2   1.80% n937
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d > -1.5% (calm)   ] n= 1870 win  55.5% avg   0.27% (vs 200d ctl   0.15, t   1.0) | half1   0.56% n872  half2   0.02% n998
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d + SPY 5d <= -] n=  234 win  56.4% avg   0.92% (vs 200d ctl   0.80, t   1.9) | half1   1.31% n111  half2   0.56% n123
+
+=== EXIT: 1.5 ATR stop / 3 ATR target, 10d ===
+control all stock-days        n=94681 win 44.2% avg 0.07%  days 7.1
+control above 200d            n=56339 win 43.4% avg -0.03%
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 4402 win  49.0% avg   0.52% (vs 200d ctl   0.55, t   5.8) | half1   0.22% n1942  half2   0.75% n2460
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  499 win  50.7% avg   0.59% (vs 200d ctl   0.61, t   2.7) | half1   1.07% n251  half2   0.09% n248
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d <= -1.5%         ] n= 2262 win  50.2% avg   0.86% (vs 200d ctl   0.89, t   6.2) | half1  -0.10% n910  half2   1.50% n1352
+Contrarian bottom (under lower zone, RSI14<30)     [SPY 5d > -1.5% (calm)   ] n= 2989 win  48.1% avg   0.21% (vs 200d ctl   0.24, t   2.3) | half1   0.44% n1426  half2   0.01% n1563
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d + SPY 5d <= -] n=  279 win  50.9% avg   0.78% (vs 200d ctl   0.81, t   2.5) | half1   1.28% n130  half2   0.34% n149
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3418 win  50.0% avg   0.67% (vs 200d ctl   0.70, t   6.6) | half1   0.25% n1510  half2   1.01% n1908
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  415 win  52.5% avg   0.83% (vs 200d ctl   0.86, t   3.5) | half1   1.22% n212  half2   0.43% n203
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d <= -1.5%         ] n= 1741 win  51.3% avg   1.03% (vs 200d ctl   1.06, t   6.7) | half1  -0.10% n731  half2   1.85% n1010
+Contrarian bottom strong+ (RSI2<5 too)             [SPY 5d > -1.5% (calm)   ] n= 2076 win  49.3% avg   0.34% (vs 200d ctl   0.36, t   2.9) | half1   0.59% n951  half2   0.12% n1125
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d + SPY 5d <= -] n=  236 win  53.0% avg   1.16% (vs 200d ctl   1.19, t   3.3) | half1   1.48% n112  half2   0.87% n124
+
+Trials run: 40 (signals 2 x filters 5 x exits 4). Expect about 2 cells with |t| > 2 by chance alone.
+Cells with t > 3, both halves positive, and above the 200d control: 10
+  Contrarian bottom strong+ (RSI2<5 too) [none] 1.5 ATR stop / 3 ATR target, 10d: avg 0.67% win 50.0% n=3418 t 6.6
+  Contrarian bottom (under lower zone, RSI14<30) [none] 1.5 ATR stop / 3 ATR target, 10d: avg 0.52% win 49.0% n=4402 t 5.8
+  Contrarian bottom strong+ (RSI2<5 too) [none] Hold 5 days: avg 0.46% win 53.9% n=3321 t 5.6
+  Contrarian bottom strong+ (RSI2<5 too) [SPY 5d <= -1.5%] Hold 10 days: avg 1.05% win 58.3% n=1620 t 5.5
+  Contrarian bottom (under lower zone, RSI14<30) [SPY 5d <= -1.5%] Hold 10 days: avg 1.01% win 57.5% n=1956 t 5.4
+  Contrarian bottom (under lower zone, RSI14<30) [none] Hold 10 days: avg 0.73% win 56.4% n=3517 t 5.2
+  Contrarian bottom (under lower zone, RSI14<30) [none] Hold 5 days: avg 0.36% win 52.9% n=4322 t 5.2
+  Contrarian bottom strong+ (RSI2<5 too) [none] Hold 10 days: avg 0.68% win 57.0% n=3008 t 4.5
+  Contrarian bottom strong+ (RSI2<5 too) [above 200d] 1.5 ATR stop / 3 ATR target, 10d: avg 0.83% win 52.5% n=415 t 3.5
+  Contrarian bottom strong+ (RSI2<5 too) [above 200d + SPY 5d <= -1.5%] 1.5 ATR stop / 3 ATR target, 10d: avg 1.16% win 53.0% n=236 t 3.3

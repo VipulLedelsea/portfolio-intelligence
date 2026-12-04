@@ -613,3 +613,12 @@ LuxAlgo Signals & Overlays is closed source, so this tests OUR rules built from 
 - **Overlay filters** (Trail up, Catcher up, ADX 25, above 200-day) changed almost nothing.
 - **Win rate:** nothing here gets near the 85% goal. Best cells are 50% to 57% wins at about +0.7%.
 - Conclusion: the overlays add no new edge beyond what Supertrend and the dip research already showed. Nothing is added to the app.
+
+## Contrarian bottom with a market-stress gate (backtest51.mjs, 2026-12-04)
+
+Same rules and setup as backtest50, now splitting the Contrarian bottom by market state (SPY 5-day return) and the 200-day average. 40 cells.
+
+- Without a gate the signal earned +0.3% to +0.8% per trade but was unstable between halves. Calm-market trades (SPY 5d above -1.5%) earned about +0.1% to +0.4% with 47% to 55% wins.
+- With SPY down 1.5% or more over 5 days: +0.9% to +1.05% per trade at 10 days, but about 0 in the first half and +1.5% to +1.9% in the second, so it rides a few selloff periods.
+- Most consistent cell: strong+ (RSI2 under 5) above the 200-day average with the gate open, 1.5 ATR stop and 3 ATR target within 10 days: +1.16% per trade, 53% wins, 236 trades, positive in both halves (+1.48%, +0.87%), t 3.3. Chosen after seeing 40 cells, so treat as unproven.
+- Shipped as an experimental scanner (CONTRARIAN, logged under its own strategy for live results) together with information-only chart overlays (worker/overlays.js: Smart Trail, Trend Catcher, Reversal Zones). The overlays are context only; backtest50 found no edge from them.

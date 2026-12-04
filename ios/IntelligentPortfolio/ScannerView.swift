@@ -682,17 +682,19 @@ struct StrengthBar: View {
 private func scannerTint(_ strategy: String) -> Color {
     switch strategy {
     case "SUPERTREND": AppTheme.mint
+    case "CONTRARIAN": AppTheme.amber
     case "PATTERN": AppTheme.sky
     default: AppTheme.muted
     }
 }
 
-/// Which strategy the idea comes from: the Supertrend trend flip or a candlestick pattern on a breakout.
+/// Which strategy the idea comes from: the Supertrend trend flip, a contrarian bottom or a candlestick pattern on a breakout.
 private struct StrategyTag: View {
     let strategy: String
     private var name: String {
         switch strategy.uppercased() {
         case "SUPERTREND": "Supertrend"
+        case "CONTRARIAN": "Contrarian"
         case "PATTERN": "Pattern"
         default: strategy.capitalized
         }
@@ -767,6 +769,7 @@ struct RankedDetailSheet: View {
     @State private var showingNumbers = false
     @State private var showingLorentzian = false
     @State private var showingPatterns = true
+    @State private var showingOverlays = false
     @State private var logging = false
     private var long: Bool { idea.isLong }
     private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: idea.currencySymbol, decimals: idea.priceDecimals) }
@@ -825,7 +828,7 @@ struct RankedDetailSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             let overlay = idea.lorentzian.flatMap { LorentzianOverlay.make($0, candles: candles) }
                             let found = idea.chartPatterns ?? []
-                            if overlay != nil || !found.isEmpty {
+                            if overlay != nil || !found.isEmpty || idea.overlays != nil {
                               HStack(spacing: 8) {
                                 if !found.isEmpty {
                                     Button { withAnimation(.snappy(duration: 0.2)) { showingPatterns.toggle() } } label: {
@@ -838,6 +841,17 @@ struct RankedDetailSheet: View {
                                     .buttonStyle(.plain)
                                     .accessibilityAddTraits(showingPatterns ? .isSelected : [])
                                 }
+                            if idea.overlays != nil {
+                                Button { withAnimation(.snappy(duration: 0.2)) { showingOverlays.toggle() } } label: {
+                                    Label("Overlays", systemImage: showingOverlays ? "checkmark.circle.fill" : "chart.line.uptrend.xyaxis")
+                                        .font(.caption.weight(.semibold))
+                                        .padding(.horizontal, 10).padding(.vertical, 5)
+                                        .foregroundStyle(showingOverlays ? AppTheme.mint : AppTheme.muted)
+                                        .background(showingOverlays ? AppTheme.mint.opacity(0.16) : AppTheme.raised, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(showingOverlays ? .isSelected : [])
+                            }
                             if overlay != nil {
                                 Button { withAnimation(.snappy(duration: 0.2)) { showingLorentzian.toggle() } } label: {
                                     Label("Lorentzian", systemImage: showingLorentzian ? "checkmark.circle.fill" : "waveform.path.ecg")
@@ -855,9 +869,14 @@ struct RankedDetailSheet: View {
                                              levels: ScenarioLevels(reference: idea.entry, current: idea.price, risk: idea.stop, target1: chartTarget1, target2: chartTarget2),
                                              referenceLines: [],
                                              lorentzian: showingLorentzian ? overlay : nil,
-                                             patterns: showingPatterns ? found : [])
+                                             patterns: showingPatterns ? found : [],
+                                             overlays: showingOverlays ? idea.overlays : nil)
                                 .aspectRatio(1.5, contentMode: .fit)
                                 .frame(minHeight: 220, maxHeight: 440)
+                            if showingOverlays, let ov = idea.overlays {
+                                Text("Our own Smart Trail (green or red line), Trend Catcher (blue line) and Reversal Zones (dashed bands), information only. \(ov.summary) Backtests found no edge from them.")
+                                    .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+                            }
                             if showingLorentzian && overlay != nil {
                                 Text("Lorentzian overlay, information only. Candles are tinted green or red by the lean (solid when the day closed up, hollow when down); the line is the indicator's kernel estimate; arrows mark a day its own signal flipped.")
                                     .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)

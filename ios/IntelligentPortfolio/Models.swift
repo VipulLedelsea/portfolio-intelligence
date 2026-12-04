@@ -355,6 +355,43 @@ struct RankedIdea: Decodable, Identifiable, Hashable, Sendable {
     let lorentzian: LorentzianReading?
     /// Information only: classic chart patterns the stock is making (forming or just broken out). Absent on older server data.
     let chartPatterns: [ChartPatternReading]?
+    /// Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the chart. Absent on older server data.
+    let overlays: SignalOverlays?
+}
+
+/// One value of an overlay line on a given day (`up` is set on the Smart Trail only).
+struct OverlayPoint: Decodable, Hashable, Sendable {
+    let d: String
+    let v: Double
+    let up: Bool?
+}
+
+/// A marker on a day: CONFIRM_UP, CONFIRM_DOWN, BOTTOM or TOP.
+struct OverlayMarker: Decodable, Hashable, Sendable {
+    let d: String
+    let kind: String
+}
+
+struct OverlayState: Decodable, Hashable, Sendable {
+    let trail: String
+    let trailDays: Int
+    let catcher: String
+    let zone: String
+}
+
+/// Our own trend overlays (worker/overlays.js): a ratcheting trail, an adaptive average and two reversal bands. Backtests found no edge from them.
+struct SignalOverlays: Decodable, Hashable, Sendable {
+    let trail: [OverlayPoint]
+    let catcher: [OverlayPoint]
+    let upper: [OverlayPoint]
+    let lower: [OverlayPoint]
+    let markers: [OverlayMarker]
+    let state: OverlayState
+    /// One plain line on where the stock stands against its overlays.
+    var summary: String {
+        let zone = state.zone == "OVERSOLD" ? "stretched under its lower band" : state.zone == "OVERBOUGHT" ? "stretched over its upper band" : "inside its bands"
+        return "Trail \(state.trail.lowercased()) for \(state.trailDays) \(state.trailDays == 1 ? "day" : "days"), trend line \(state.catcher.lowercased()), price \(zone)."
+    }
 }
 
 /// One chart pattern found on a stock's daily bars. `lines` are the trendlines or levels to draw, with dates so they map onto the candles.
@@ -456,6 +493,7 @@ enum PlainWords {
     static func setup(strategy: String, long: Bool) -> String? {
         switch strategy.uppercased() {
         case let s where s.hasPrefix("SUPERTREND"): long ? "Uptrend that is getting stronger." : "Downtrend that is getting stronger."
+        case let s where s.hasPrefix("CONTRARIAN"): "A stretched drop in a stock still above its 200-day average, bought only while the market is under stress. Experimental scan."
         case let s where s.hasPrefix("PATTERN"): long ? "Broke out upward on a strong day. Experimental scan." : "Broke down on a weak day. Experimental scan."
         default: nil
         }
