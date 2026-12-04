@@ -602,3 +602,14 @@ SPY + QQQ daily, 2006-2026, as stand-ins for the S&P 500 and Nasdaq. State machi
 - **Distribution days only help at the extreme:** 8+ in the 25-session count gave a 24% chance of a 5% fall within 20 sessions vs 16.7% overall; 0-7 sat between 11% and 16%.
 - **Not a knife-edge, never good:** across 24 threshold combinations CAGR stays 4.3% to 6.8%.
 Modelling fixes on the way: old distribution days carried past a follow-through; a rally attempt that never ages out in a steady bull market; a count of 7 alone sent calm 2017 to "correction" (now needs both indexes under their 50-day). Conclusion: a display of market conditions, not a rule that moves money.
+
+## Signals-and-overlays style toolkit, our own rules (backtest50.mjs, 2026-12-04)
+
+LuxAlgo Signals & Overlays is closed source, so this tests OUR rules built from its public description: Smart Trail (ratcheting 2.5 ATR trail on closes), Trend Catcher (fast Kaufman adaptive average), Reversal Zones (EMA20 +- 2.5 ATR), Confirmation strong+ and normal, Contrarian bottom. Long side only, point-in-time S&P 500, next-open entry, 0.1% per side, one open trade per stock and signal, compared with every member stock-day above its 200-day average under the same exit. 120 cells (6 signals x 5 filters x 4 exits), so about 6 would pass |t| > 2 by chance. Parameters were fixed up front and not tuned.
+
+- **Confirmation normal (retracement ends in an uptrend):** no edge, slightly below control at every exit.
+- **Confirmation strong+ (Catcher turns up above the Trail) and Trail flips up:** the same kind of edge as the app's Supertrend flip. On the trail exit about +0.69% per trade with 38% wins against +0.19% for the control, but the edge is twice as big in the first half (+0.98%) as in the second (+0.34%). On short holds there is nothing.
+- **Contrarian bottom (close under the lower zone, RSI14 under 30):** +0.4% to +0.8% per trade, 49% to 57% wins, positive in both halves, t 4 to 7. This is an oversold bounce in the same family as the retired dip scan. Trades cluster in a few selloff weeks, so the t-stats are overstated, and it was not tested against the market-stress gate that the dip research found mattered.
+- **Overlay filters** (Trail up, Catcher up, ADX 25, above 200-day) changed almost nothing.
+- **Win rate:** nothing here gets near the 85% goal. Best cells are 50% to 57% wins at about +0.7%.
+- Conclusion: the overlays add no new edge beyond what Supertrend and the dip research already showed. Nothing is added to the app.

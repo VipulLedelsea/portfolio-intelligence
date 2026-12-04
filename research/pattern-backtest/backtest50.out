@@ -1,0 +1,140 @@
+
+=== EXIT: Trail exit (close under Smart Trail) ===
+control all stock-days        n=83769 win 38.8% avg 0.15%  days 12.4
+control above 200d            n=49910 win 37.9% avg 0.19%
+Confirmation strong+ (Catcher turns up, above Trai [none                    ] n= 6627 win  36.5% avg   0.69% (vs 200d ctl   0.50, t   3.8) | half1   0.98% n3670  half2   0.34% n2957
+Confirmation strong+ (Catcher turns up, above Trai [Trail up                ] n= 6627 win  36.5% avg   0.69% (vs 200d ctl   0.50, t   3.8) | half1   0.98% n3670  half2   0.34% n2957
+Confirmation strong+ (Catcher turns up, above Trai [Catcher up              ] n= 6627 win  36.5% avg   0.69% (vs 200d ctl   0.50, t   3.8) | half1   0.98% n3670  half2   0.34% n2957
+Confirmation strong+ (Catcher turns up, above Trai [Trend strength (ADX>=25)] n= 2651 win  38.2% avg   1.06% (vs 200d ctl   0.87, t   4.1) | half1   0.95% n1487  half2   1.21% n1164
+Confirmation strong+ (Catcher turns up, above Trai [above 200d              ] n= 4533 win  35.4% avg   0.49% (vs 200d ctl   0.30, t   2.1) | half1   0.65% n2635  half2   0.27% n1898
+Confirmation normal (retracement ends in uptrend)  [none                    ] n= 9517 win  37.9% avg   0.03% (vs 200d ctl  -0.16, t  -2.2) | half1   0.12% n5419  half2  -0.09% n4098
+Confirmation normal (retracement ends in uptrend)  [Trail up                ] n= 4279 win  33.6% avg   0.21% (vs 200d ctl   0.01, t   0.1) | half1   0.56% n2438  half2  -0.26% n1841
+Confirmation normal (retracement ends in uptrend)  [Catcher up              ] n= 7657 win  36.6% avg   0.07% (vs 200d ctl  -0.12, t  -1.4) | half1   0.19% n4440  half2  -0.09% n3217
+Confirmation normal (retracement ends in uptrend)  [Trend strength (ADX>=25)] n= 2548 win  38.2% avg   0.19% (vs 200d ctl  -0.00, t  -0.0) | half1   0.29% n1496  half2   0.06% n1052
+Confirmation normal (retracement ends in uptrend)  [above 200d              ] n= 7173 win  37.9% avg  -0.06% (vs 200d ctl  -0.25, t  -3.1) | half1   0.00% n4161  half2  -0.13% n3012
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 5392 win  49.4% avg   0.32% (vs 200d ctl   0.13, t   1.5) | half1  -0.04% n2706  half2   0.69% n2686
+Contrarian bottom (under lower zone, RSI14<30)     [Catcher up              ] n=   30 win  46.7% avg  -0.41% (vs 200d ctl  -0.60, t  -0.8) | half1  -1.54% n10  half2   0.16% n20
+Contrarian bottom (under lower zone, RSI14<30)     [Trend strength (ADX>=25)] n= 4052 win  49.7% avg   0.35% (vs 200d ctl   0.15, t   2.0) | half1   0.11% n1995  half2   0.58% n2057
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  527 win  46.7% avg  -0.16% (vs 200d ctl  -0.36, t  -3.8) | half1  -0.03% n294  half2  -0.34% n233
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3442 win  50.1% avg   0.21% (vs 200d ctl   0.02, t   0.3) | half1  -0.13% n1699  half2   0.54% n1743
+Contrarian bottom strong+ (RSI2<5 too)             [Trend strength (ADX>=25)] n= 2306 win  50.3% avg   0.31% (vs 200d ctl   0.12, t   1.4) | half1   0.02% n1123  half2   0.59% n1183
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  392 win  48.2% avg  -0.09% (vs 200d ctl  -0.29, t  -2.6) | half1   0.03% n221  half2  -0.25% n171
+Trail flips up                                     [none                    ] n= 9673 win  38.3% avg   0.69% (vs 200d ctl   0.50, t   4.2) | half1   0.92% n5289  half2   0.42% n4384
+Trail flips up                                     [Trail up                ] n= 9673 win  38.3% avg   0.69% (vs 200d ctl   0.50, t   4.2) | half1   0.92% n5289  half2   0.42% n4384
+Trail flips up                                     [Catcher up              ] n= 9510 win  38.2% avg   0.70% (vs 200d ctl   0.50, t   4.2) | half1   0.92% n5212  half2   0.43% n4298
+Trail flips up                                     [Trend strength (ADX>=25)] n= 2633 win  40.2% avg   1.07% (vs 200d ctl   0.88, t   3.8) | half1   1.08% n1326  half2   1.07% n1307
+Trail flips up                                     [above 200d              ] n= 5867 win  37.4% avg   0.47% (vs 200d ctl   0.28, t   2.0) | half1   0.67% n3356  half2   0.21% n2511
+Supertrend flip + ADX gate (the app's entry)       [none                    ] n=  477 win  42.8% avg   0.74% (vs 200d ctl   0.55, t   1.2) | half1   1.44% n248  half2  -0.01% n229
+Supertrend flip + ADX gate (the app's entry)       [Trail up                ] n=  477 win  42.8% avg   0.74% (vs 200d ctl   0.55, t   1.2) | half1   1.44% n248  half2  -0.01% n229
+Supertrend flip + ADX gate (the app's entry)       [Catcher up              ] n=  477 win  42.8% avg   0.74% (vs 200d ctl   0.55, t   1.2) | half1   1.44% n248  half2  -0.01% n229
+Supertrend flip + ADX gate (the app's entry)       [Trend strength (ADX>=25)] n=  178 win  45.5% avg   2.20% (vs 200d ctl   2.01, t   2.2) | half1   1.81% n105  half2   2.76% n73
+Supertrend flip + ADX gate (the app's entry)       [above 200d              ] n=  327 win  43.1% avg   0.70% (vs 200d ctl   0.51, t   1.0) | half1   1.04% n170  half2   0.33% n157
+
+=== EXIT: Hold 5 days ===
+control all stock-days        n=95179 win 50.1% avg -0.00%  days 5.0
+control above 200d            n=56623 win 49.7% avg -0.05%
+Confirmation strong+ (Catcher turns up, above Trai [none                    ] n=12635 win  49.8% avg  -0.03% (vs 200d ctl   0.02, t   0.6) | half1  -0.00% n6087  half2  -0.06% n6548
+Confirmation strong+ (Catcher turns up, above Trai [Trail up                ] n=12635 win  49.8% avg  -0.03% (vs 200d ctl   0.02, t   0.6) | half1  -0.00% n6087  half2  -0.06% n6548
+Confirmation strong+ (Catcher turns up, above Trai [Catcher up              ] n=12635 win  49.8% avg  -0.03% (vs 200d ctl   0.02, t   0.6) | half1  -0.00% n6087  half2  -0.06% n6548
+Confirmation strong+ (Catcher turns up, above Trai [Trend strength (ADX>=25)] n= 4106 win  50.6% avg   0.06% (vs 200d ctl   0.11, t   1.7) | half1  -0.00% n2066  half2   0.12% n2040
+Confirmation strong+ (Catcher turns up, above Trai [above 200d              ] n= 8365 win  49.5% avg  -0.07% (vs 200d ctl  -0.02, t  -0.4) | half1  -0.02% n4228  half2  -0.12% n4137
+Confirmation normal (retracement ends in uptrend)  [none                    ] n=12934 win  48.9% avg  -0.16% (vs 200d ctl  -0.10, t  -2.4) | half1  -0.22% n6482  half2  -0.09% n6452
+Confirmation normal (retracement ends in uptrend)  [Trail up                ] n= 7258 win  48.2% avg  -0.20% (vs 200d ctl  -0.15, t  -2.8) | half1  -0.22% n3639  half2  -0.19% n3619
+Confirmation normal (retracement ends in uptrend)  [Catcher up              ] n=10836 win  48.5% avg  -0.19% (vs 200d ctl  -0.14, t  -3.1) | half1  -0.29% n5470  half2  -0.10% n5366
+Confirmation normal (retracement ends in uptrend)  [Trend strength (ADX>=25)] n= 3264 win  48.9% avg  -0.13% (vs 200d ctl  -0.08, t  -1.0) | half1  -0.28% n1720  half2   0.03% n1544
+Confirmation normal (retracement ends in uptrend)  [above 200d              ] n= 9751 win  49.1% avg  -0.15% (vs 200d ctl  -0.10, t  -2.1) | half1  -0.18% n4921  half2  -0.12% n4830
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 4322 win  52.9% avg   0.36% (vs 200d ctl   0.42, t   5.2) | half1   0.13% n1930  half2   0.55% n2392
+Contrarian bottom (under lower zone, RSI14<30)     [Catcher up              ] n=   32 win  50.0% avg  -0.19% (vs 200d ctl  -0.14, t  -0.2) | half1  -1.39% n10  half2   0.35% n22
+Contrarian bottom (under lower zone, RSI14<30)     [Trend strength (ADX>=25)] n= 3210 win  53.1% avg   0.39% (vs 200d ctl   0.44, t   4.9) | half1   0.32% n1414  half2   0.44% n1796
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  493 win  58.0% avg   0.33% (vs 200d ctl   0.39, t   2.0) | half1   0.67% n247  half2  -0.01% n246
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3321 win  53.9% avg   0.46% (vs 200d ctl   0.51, t   5.6) | half1   0.05% n1459  half2   0.78% n1862
+Contrarian bottom strong+ (RSI2<5 too)             [Trend strength (ADX>=25)] n= 2222 win  54.6% avg   0.46% (vs 200d ctl   0.52, t   4.7) | half1   0.21% n963  half2   0.66% n1259
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  417 win  61.2% avg   0.54% (vs 200d ctl   0.59, t   2.9) | half1   0.80% n211  half2   0.27% n206
+Trail flips up                                     [none                    ] n=11080 win  48.5% avg  -0.12% (vs 200d ctl  -0.06, t  -1.4) | half1  -0.19% n5312  half2  -0.05% n5768
+Trail flips up                                     [Trail up                ] n=11080 win  48.5% avg  -0.12% (vs 200d ctl  -0.06, t  -1.4) | half1  -0.19% n5312  half2  -0.05% n5768
+Trail flips up                                     [Catcher up              ] n=10906 win  48.6% avg  -0.11% (vs 200d ctl  -0.05, t  -1.2) | half1  -0.19% n5235  half2  -0.03% n5671
+Trail flips up                                     [Trend strength (ADX>=25)] n= 2952 win  47.5% avg  -0.19% (vs 200d ctl  -0.14, t  -1.7) | half1  -0.42% n1329  half2  -0.00% n1623
+Trail flips up                                     [above 200d              ] n= 6717 win  48.1% avg  -0.15% (vs 200d ctl  -0.10, t  -1.8) | half1  -0.20% n3369  half2  -0.10% n3348
+Supertrend flip + ADX gate (the app's entry)       [none                    ] n=  528 win  48.7% avg  -0.14% (vs 200d ctl  -0.08, t  -0.4) | half1   0.17% n248  half2  -0.41% n280
+Supertrend flip + ADX gate (the app's entry)       [Trail up                ] n=  528 win  48.7% avg  -0.14% (vs 200d ctl  -0.08, t  -0.4) | half1   0.17% n248  half2  -0.41% n280
+Supertrend flip + ADX gate (the app's entry)       [Catcher up              ] n=  528 win  48.7% avg  -0.14% (vs 200d ctl  -0.08, t  -0.4) | half1   0.17% n248  half2  -0.41% n280
+Supertrend flip + ADX gate (the app's entry)       [Trend strength (ADX>=25)] n=  193 win  43.5% avg  -0.39% (vs 200d ctl  -0.33, t  -1.0) | half1  -0.18% n105  half2  -0.63% n88
+Supertrend flip + ADX gate (the app's entry)       [above 200d              ] n=  363 win  48.2% avg  -0.19% (vs 200d ctl  -0.13, t  -0.6) | half1   0.24% n170  half2  -0.56% n193
+
+=== EXIT: Hold 10 days ===
+control all stock-days        n=94681 win 51.3% avg 0.23%  days 10.0
+control above 200d            n=56339 win 50.6% avg 0.12%
+Confirmation strong+ (Catcher turns up, above Trai [none                    ] n=10677 win  51.9% avg   0.30% (vs 200d ctl   0.18, t   2.8) | half1   0.39% n5234  half2   0.22% n5443
+Confirmation strong+ (Catcher turns up, above Trai [Trail up                ] n=10677 win  51.9% avg   0.30% (vs 200d ctl   0.18, t   2.8) | half1   0.39% n5234  half2   0.22% n5443
+Confirmation strong+ (Catcher turns up, above Trai [Catcher up              ] n=10677 win  51.9% avg   0.30% (vs 200d ctl   0.18, t   2.8) | half1   0.39% n5234  half2   0.22% n5443
+Confirmation strong+ (Catcher turns up, above Trai [Trend strength (ADX>=25)] n= 3633 win  52.5% avg   0.38% (vs 200d ctl   0.25, t   2.5) | half1   0.38% n1868  half2   0.37% n1765
+Confirmation strong+ (Catcher turns up, above Trai [above 200d              ] n= 7170 win  50.8% avg   0.20% (vs 200d ctl   0.08, t   1.1) | half1   0.26% n3674  half2   0.13% n3496
+Confirmation normal (retracement ends in uptrend)  [none                    ] n=10794 win  50.3% avg   0.04% (vs 200d ctl  -0.08, t  -1.3) | half1   0.18% n5402  half2  -0.10% n5392
+Confirmation normal (retracement ends in uptrend)  [Trail up                ] n= 6394 win  49.9% avg  -0.01% (vs 200d ctl  -0.13, t  -1.6) | half1   0.22% n3226  half2  -0.24% n3168
+Confirmation normal (retracement ends in uptrend)  [Catcher up              ] n= 9191 win  49.8% avg   0.02% (vs 200d ctl  -0.11, t  -1.6) | half1   0.12% n4623  half2  -0.09% n4568
+Confirmation normal (retracement ends in uptrend)  [Trend strength (ADX>=25)] n= 2961 win  49.7% avg   0.05% (vs 200d ctl  -0.07, t  -0.6) | half1   0.04% n1552  half2   0.07% n1409
+Confirmation normal (retracement ends in uptrend)  [above 200d              ] n= 8120 win  49.8% avg  -0.01% (vs 200d ctl  -0.13, t  -1.9) | half1   0.14% n4104  half2  -0.17% n4016
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 3517 win  56.4% avg   0.73% (vs 200d ctl   0.60, t   5.2) | half1   0.48% n1561  half2   0.92% n1956
+Contrarian bottom (under lower zone, RSI14<30)     [Trend strength (ADX>=25)] n= 2595 win  56.6% avg   0.80% (vs 200d ctl   0.68, t   5.2) | half1   0.79% n1144  half2   0.81% n1451
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  468 win  56.0% avg   0.61% (vs 200d ctl   0.49, t   1.8) | half1   1.13% n238  half2   0.08% n230
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3008 win  57.0% avg   0.68% (vs 200d ctl   0.55, t   4.5) | half1   0.31% n1336  half2   0.97% n1672
+Contrarian bottom strong+ (RSI2<5 too)             [Trend strength (ADX>=25)] n= 2001 win  57.3% avg   0.77% (vs 200d ctl   0.65, t   4.4) | half1   0.67% n879  half2   0.85% n1122
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  408 win  56.4% avg   0.59% (vs 200d ctl   0.47, t   1.6) | half1   1.07% n210  half2   0.08% n198
+Trail flips up                                     [none                    ] n=10834 win  51.3% avg   0.14% (vs 200d ctl   0.02, t   0.2) | half1   0.12% n5235  half2   0.16% n5599
+Trail flips up                                     [Trail up                ] n=10834 win  51.3% avg   0.14% (vs 200d ctl   0.02, t   0.2) | half1   0.12% n5235  half2   0.16% n5599
+Trail flips up                                     [Catcher up              ] n=10671 win  51.2% avg   0.14% (vs 200d ctl   0.02, t   0.3) | half1   0.12% n5164  half2   0.16% n5507
+Trail flips up                                     [Trend strength (ADX>=25)] n= 2913 win  52.0% avg   0.20% (vs 200d ctl   0.08, t   0.6) | half1  -0.11% n1317  half2   0.46% n1596
+Trail flips up                                     [above 200d              ] n= 6575 win  49.9% avg   0.01% (vs 200d ctl  -0.12, t  -1.5) | half1   0.01% n3326  half2   0.00% n3249
+Supertrend flip + ADX gate (the app's entry)       [none                    ] n=  523 win  53.9% avg   0.47% (vs 200d ctl   0.34, t   1.3) | half1   0.88% n248  half2   0.09% n275
+Supertrend flip + ADX gate (the app's entry)       [Trail up                ] n=  523 win  53.9% avg   0.47% (vs 200d ctl   0.34, t   1.3) | half1   0.88% n248  half2   0.09% n275
+Supertrend flip + ADX gate (the app's entry)       [Catcher up              ] n=  523 win  53.9% avg   0.47% (vs 200d ctl   0.34, t   1.3) | half1   0.88% n248  half2   0.09% n275
+Supertrend flip + ADX gate (the app's entry)       [Trend strength (ADX>=25)] n=  191 win  56.0% avg   1.09% (vs 200d ctl   0.96, t   2.0) | half1   1.19% n105  half2   0.95% n86
+Supertrend flip + ADX gate (the app's entry)       [above 200d              ] n=  360 win  52.8% avg   0.29% (vs 200d ctl   0.17, t   0.5) | half1   0.70% n170  half2  -0.07% n190
+
+=== EXIT: 1.5 ATR stop / 3 ATR target, 10d ===
+control all stock-days        n=94681 win 44.2% avg 0.07%  days 7.1
+control above 200d            n=56339 win 43.4% avg -0.03%
+Confirmation strong+ (Catcher turns up, above Trai [none                    ] n=11770 win  44.4% avg   0.11% (vs 200d ctl   0.14, t   2.8) | half1   0.16% n5770  half2   0.07% n6000
+Confirmation strong+ (Catcher turns up, above Trai [Trail up                ] n=11770 win  44.4% avg   0.11% (vs 200d ctl   0.14, t   2.8) | half1   0.16% n5770  half2   0.07% n6000
+Confirmation strong+ (Catcher turns up, above Trai [Catcher up              ] n=11770 win  44.4% avg   0.11% (vs 200d ctl   0.14, t   2.8) | half1   0.16% n5770  half2   0.07% n6000
+Confirmation strong+ (Catcher turns up, above Trai [Trend strength (ADX>=25)] n= 3909 win  45.4% avg   0.17% (vs 200d ctl   0.20, t   2.5) | half1   0.13% n2007  half2   0.20% n1902
+Confirmation strong+ (Catcher turns up, above Trai [above 200d              ] n= 7861 win  43.5% avg   0.04% (vs 200d ctl   0.07, t   1.2) | half1   0.04% n4044  half2   0.04% n3817
+Confirmation normal (retracement ends in uptrend)  [none                    ] n=12166 win  43.4% avg   0.00% (vs 200d ctl   0.03, t   0.6) | half1  -0.00% n6098  half2   0.01% n6068
+Confirmation normal (retracement ends in uptrend)  [Trail up                ] n= 6833 win  42.6% avg  -0.06% (vs 200d ctl  -0.04, t  -0.6) | half1   0.00% n3437  half2  -0.13% n3396
+Confirmation normal (retracement ends in uptrend)  [Catcher up              ] n=10228 win  42.9% avg  -0.03% (vs 200d ctl   0.00, t   0.0) | half1  -0.03% n5152  half2  -0.03% n5076
+Confirmation normal (retracement ends in uptrend)  [Trend strength (ADX>=25)] n= 3156 win  42.8% avg  -0.04% (vs 200d ctl  -0.01, t  -0.1) | half1  -0.17% n1650  half2   0.11% n1506
+Confirmation normal (retracement ends in uptrend)  [above 200d              ] n= 9175 win  42.7% avg  -0.04% (vs 200d ctl  -0.01, t  -0.1) | half1  -0.04% n4640  half2  -0.03% n4535
+Contrarian bottom (under lower zone, RSI14<30)     [none                    ] n= 4402 win  49.0% avg   0.52% (vs 200d ctl   0.55, t   5.8) | half1   0.22% n1942  half2   0.75% n2460
+Contrarian bottom (under lower zone, RSI14<30)     [Trend strength (ADX>=25)] n= 3252 win  49.2% avg   0.57% (vs 200d ctl   0.60, t   5.4) | half1   0.38% n1423  half2   0.71% n1829
+Contrarian bottom (under lower zone, RSI14<30)     [above 200d              ] n=  499 win  50.7% avg   0.59% (vs 200d ctl   0.61, t   2.7) | half1   1.07% n251  half2   0.09% n248
+Contrarian bottom strong+ (RSI2<5 too)             [none                    ] n= 3418 win  50.0% avg   0.67% (vs 200d ctl   0.70, t   6.6) | half1   0.25% n1510  half2   1.01% n1908
+Contrarian bottom strong+ (RSI2<5 too)             [Trend strength (ADX>=25)] n= 2273 win  50.2% avg   0.69% (vs 200d ctl   0.72, t   5.6) | half1   0.48% n992  half2   0.85% n1281
+Contrarian bottom strong+ (RSI2<5 too)             [above 200d              ] n=  415 win  52.5% avg   0.83% (vs 200d ctl   0.86, t   3.5) | half1   1.22% n212  half2   0.43% n203
+Trail flips up                                     [none                    ] n=11028 win  43.6% avg   0.02% (vs 200d ctl   0.05, t   1.0) | half1  -0.03% n5312  half2   0.08% n5716
+Trail flips up                                     [Trail up                ] n=11028 win  43.6% avg   0.02% (vs 200d ctl   0.05, t   1.0) | half1  -0.03% n5312  half2   0.08% n5716
+Trail flips up                                     [Catcher up              ] n=10853 win  43.5% avg   0.03% (vs 200d ctl   0.06, t   1.1) | half1  -0.03% n5235  half2   0.08% n5618
+Trail flips up                                     [Trend strength (ADX>=25)] n= 2936 win  45.0% avg   0.07% (vs 200d ctl   0.09, t   1.0) | half1  -0.18% n1329  half2   0.27% n1607
+Trail flips up                                     [above 200d              ] n= 6690 win  42.3% avg  -0.09% (vs 200d ctl  -0.07, t  -1.1) | half1  -0.14% n3370  half2  -0.05% n3320
+Supertrend flip + ADX gate (the app's entry)       [none                    ] n=  524 win  47.9% avg   0.17% (vs 200d ctl   0.20, t   0.9) | half1   0.60% n248  half2  -0.22% n276
+Supertrend flip + ADX gate (the app's entry)       [Trail up                ] n=  524 win  47.9% avg   0.17% (vs 200d ctl   0.20, t   0.9) | half1   0.60% n248  half2  -0.22% n276
+Supertrend flip + ADX gate (the app's entry)       [Catcher up              ] n=  524 win  47.9% avg   0.17% (vs 200d ctl   0.20, t   0.9) | half1   0.60% n248  half2  -0.22% n276
+Supertrend flip + ADX gate (the app's entry)       [Trend strength (ADX>=25)] n=  192 win  51.0% avg   0.66% (vs 200d ctl   0.68, t   1.7) | half1   0.83% n105  half2   0.45% n87
+Supertrend flip + ADX gate (the app's entry)       [above 200d              ] n=  361 win  47.9% avg   0.12% (vs 200d ctl   0.15, t   0.6) | half1   0.49% n170  half2  -0.21% n191
+
+Trials run: 120 (signals 6 x filters 5 x exits 4). Expect about 6 cells with |t| > 2 by chance alone.
+Cells with t > 3, both halves positive, and above the 200d control: 21
+  Contrarian bottom strong+ (RSI2<5 too) [none] 1.5 ATR stop / 3 ATR target, 10d: avg 0.67% win 50.0% n=3418 t 6.6
+  Contrarian bottom (under lower zone, RSI14<30) [none] 1.5 ATR stop / 3 ATR target, 10d: avg 0.52% win 49.0% n=4402 t 5.8
+  Contrarian bottom strong+ (RSI2<5 too) [Trend strength (ADX>=25)] 1.5 ATR stop / 3 ATR target, 10d: avg 0.69% win 50.2% n=2273 t 5.6
+  Contrarian bottom strong+ (RSI2<5 too) [none] Hold 5 days: avg 0.46% win 53.9% n=3321 t 5.6
+  Contrarian bottom (under lower zone, RSI14<30) [Trend strength (ADX>=25)] 1.5 ATR stop / 3 ATR target, 10d: avg 0.57% win 49.2% n=3252 t 5.4
+  Contrarian bottom (under lower zone, RSI14<30) [none] Hold 10 days: avg 0.73% win 56.4% n=3517 t 5.2
+  Contrarian bottom (under lower zone, RSI14<30) [Trend strength (ADX>=25)] Hold 10 days: avg 0.80% win 56.6% n=2595 t 5.2
+  Contrarian bottom (under lower zone, RSI14<30) [none] Hold 5 days: avg 0.36% win 52.9% n=4322 t 5.2
+  Contrarian bottom (under lower zone, RSI14<30) [Trend strength (ADX>=25)] Hold 5 days: avg 0.39% win 53.1% n=3210 t 4.9
+  Contrarian bottom strong+ (RSI2<5 too) [Trend strength (ADX>=25)] Hold 5 days: avg 0.46% win 54.6% n=2222 t 4.7
+  Contrarian bottom strong+ (RSI2<5 too) [none] Hold 10 days: avg 0.68% win 57.0% n=3008 t 4.5
+  Contrarian bottom strong+ (RSI2<5 too) [Trend strength (ADX>=25)] Hold 10 days: avg 0.77% win 57.3% n=2001 t 4.4
+  Trail flips up [none] Trail exit (close under Smart Trail): avg 0.69% win 38.3% n=9673 t 4.2
+  Trail flips up [Trail up] Trail exit (close under Smart Trail): avg 0.69% win 38.3% n=9673 t 4.2
+  Trail flips up [Catcher up] Trail exit (close under Smart Trail): avg 0.70% win 38.2% n=9510 t 4.2
