@@ -2468,6 +2468,18 @@ const RANKING_JSON_SCHEMA = {
   required: ["headline", "nothing_compelling", "ranked", "deep_dives", "rejected", "data_gaps", "ordering_notes"],
 };
 const AI_SHORTLIST_MAX = 10;
+// The free model has a 24,000-token window shared by the prompt, the worked examples, the ideas and its own answer (a run with 19 ideas was refused for needing 24,600).
+// So it reviews the best 12 ideas by the rules score, at most 6 from any one scanner so no scanner crowds out the others. The rest are not selected.
+const AI_INPUT_MAX = 12, AI_INPUT_PER_STRATEGY = 6;
+function advisorItems(items) {
+  const per = new Map(), out = [];
+  for (const item of [...items].sort((a, b) => (b.rules_score ?? 0) - (a.rules_score ?? 0))) {
+    const used = per.get(item.strategy) || 0;
+    if (used >= AI_INPUT_PER_STRATEGY || out.length >= AI_INPUT_MAX) continue;
+    per.set(item.strategy, used + 1); out.push(item);
+  }
+  return out;
+}
 const WORKERS_AI_RANKING_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 // Repairs the slips an open model makes in JSON: a missing comma between two values, a trailing comma, a cut-off ending. It never invents values.
@@ -2503,7 +2515,7 @@ function parseModelJson(text) {
 // Workers AI: an open model that runs on Cloudflare itself, through the AI binding. No API key and no outside account.
 async function callWorkersAiRanking(env, input) {
   const model = env.RANKING_MODEL || WORKERS_AI_RANKING_MODEL;
-  const body = { messages: [{ role: "system", content: RANKING_SYSTEM_PROMPT }, ...rankingExampleTurns(), { role: "user", content: JSON.stringify(input) }], max_tokens: 5000, temperature: 0 };
+  const body = { messages: [{ role: "system", content: RANKING_SYSTEM_PROMPT }, ...rankingExampleTurns(), { role: "user", content: JSON.stringify(input) }], max_tokens: 4500, temperature: 0 };
   // A model call that hangs is abandoned after 100 seconds, so it can never hold the run open.
   const run = params => Promise.race([env.AI.run(model, params), new Promise((_, reject) => setTimeout(() => reject(new Error("The AI model took too long")), 100000))]);
   // Three tries, each a little different: the model's JSON mode, then plain, then plain with a touch of variety. A too-slow call ends the run.
@@ -2586,8 +2598,9 @@ async function readAiRanking(env, marketId = "US") {
 
 // Starts a model ranking when the set of ideas changed (or the last one is over three hours old), at most once every 20 minutes. Never blocks a scan.
 async function ensureAiRanking(env, payload, ctx) {
-  const ranking = payload?.ranking;
-  if (!(env.AI || env.ANTHROPIC_API_KEY) || !env.DB || !ranking?.items?.length) return;
+  const full = payload?.ranking;
+  if (!(env.AI || env.ANTHROPIC_API_KEY) || !env.DB || !full?.items?.length) return;
+  const ranking = { ...full, items: advisorItems(full.items) };
   const hash = rankInputHash(ranking.items);
   const rowId = rankRowId(payload.market);
   const stored = await readAiRanking(env, payload.market);

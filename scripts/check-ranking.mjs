@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8").replace(/^export default \{/m, "const __default = {");
-const code = `${source}\nexport { parseModelJson, rankItem, enforceAiRanking, mergeAiRanking, numbersInText, validateAiRanking, RANKING_SYSTEM_PROMPT, rankModelInput, rejectionHolds, rankingExampleTurns, exampleInput, EXAMPLE_ANSWERS, exampleTerms, advisorVerdicts, liveRecordForModel, RANKING_PROMPT_VERSION };`;
+const code = `${source}\nexport { advisorItems, parseModelJson, rankItem, enforceAiRanking, mergeAiRanking, numbersInText, validateAiRanking, RANKING_SYSTEM_PROMPT, rankModelInput, rejectionHolds, rankingExampleTurns, exampleInput, EXAMPLE_ANSWERS, exampleTerms, advisorVerdicts, liveRecordForModel, RANKING_PROMPT_VERSION };`;
 const rt = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 
 const evid = { proven: { label: "Supertrend", n: 503, win_rate_pct: 45, avg_win_pct: 11.3, avg_loss_pct: -6.2, ev_pct: 1.61, experimental: false },
@@ -75,6 +75,14 @@ assert.equal(rt.parseModelJson('{"headline":"a, b","ranked":[{"id":"A","score":7
 assert.equal(rt.parseModelJson('{"reason":"a } and a { inside, and \\"quotes\\"","ranked":[]}').reason, 'a } and a { inside, and "quotes"', "brackets and quotes inside strings are left alone");
 assert.throws(() => rt.parseModelJson("no json here"), /did not return JSON/);
 try { rt.parseModelJson("{ this is : not [ json"); assert.fail("garbage must not parse"); } catch (error) { assert.ok(error.raw && error.raw.includes("not [ json"), "the raw text is kept on the error"); }
+// the advisor reviews a bounded set so the prompt fits the free model's window: best by rules score, at most 6 per scanner, 12 in all
+const many = [...Array.from({ length: 13 }, (_, i) => ({ id: `TOOLKIT:T${i}:LONG`, strategy: "TOOLKIT", rules_score: 70 - i })), ...Array.from({ length: 7 }, (_, i) => ({ id: `SUPERTREND:S${i}:LONG`, strategy: "SUPERTREND", rules_score: 80 - i * 2 }))];
+const sentToAdvisor = rt.advisorItems(many);
+assert.equal(sentToAdvisor.length, 12, "no more than 12 ideas go to the advisor");
+assert.equal(sentToAdvisor.filter(i => i.strategy === "TOOLKIT").length, 6, "no scanner sends more than 6");
+assert.equal(sentToAdvisor.filter(i => i.strategy === "SUPERTREND").length, 6);
+assert.deepEqual(sentToAdvisor.filter(i => i.strategy === "TOOLKIT").map(i => i.id), ["TOOLKIT:T0:LONG", "TOOLKIT:T1:LONG", "TOOLKIT:T2:LONG", "TOOLKIT:T3:LONG", "TOOLKIT:T4:LONG", "TOOLKIT:T5:LONG"], "the best by rules score are kept");
+assert.equal(rt.advisorItems(many.slice(0, 3)).length, 3, "a short list is sent whole");
 // the shortlist is capped and example ids from the prompt cannot enter
 const valid = new Set(items.map(item => item.id));
 const out = rt.validateAiRanking({ ranked: [row("SUPERTREND:AAA:LONG", 80, "High"), row("SUPERTREND:AAA:LONG", 70, "High"), row("PATTERN:CCC:LONG", 70, "High")], rejected: [] }, valid);
