@@ -50,7 +50,7 @@ assert.equal(rt.marketRegimeLabel(null), null); assert.equal(rt.marketRegimeLabe
 // ---- the labels reach the ranking item, the logged features, and not the agent ----
 const snapshots = new Map([["AAA", { symbol: "AAA", chart_label: { pattern: "Bull flag", days_ago: 1, prior_run_up: true }, chart_daily: [] }]]);
 const candidate = { symbol: "AAA", company: "Aaa Corp", sector: "Tech", direction: "LONG", price: 100, signal_entry_price: 100, signal_atr: 2, daily_atr: 3, daily_supertrend_value: 94, daily_supertrend_direction: "up", daily_adx: 30, daily_adx_rising: true, daily_aligned: true, score: 75, label: "Fresh long entry", signal_confirmed_at: new Date().toISOString(), currency_symbol: "$", price_decimals: 2 };
-const ranking = rt.buildRanking({ candidates: [candidate], dipScan: null, patternScan: null, snapshots, trend: { state: "DOWN" }, marketId: "US", spy: spy(90, 100) });
+const ranking = rt.buildRanking({ candidates: [candidate], patternScan: null, snapshots, trend: { state: "DOWN" }, marketId: "US", spy: spy(90, 100) });
 const item = ranking.items.concat(ranking.rejected.map(r => r.item || r))[0] || ranking.items[0];
 assert.ok(ranking.items.length === 1, "the long Supertrend idea is listed");
 const it = ranking.items[0];
@@ -61,6 +61,6 @@ assert.equal(features.chart_pattern, "Bull flag"); assert.equal(features.market_
 const modelInput = JSON.stringify(rt.rankModelInput(ranking, "US"));
 for (const word of ["chart_pattern", "market_regime", "prior_run_up", "Bull flag", "CORRECTION"]) assert.ok(!modelInput.includes(word), `${word} must not reach the ranking agent`);
 // India and forex ideas, and shorts, carry no labels
-const inRanking = rt.buildRanking({ candidates: [{ ...candidate, price: 2400 }], dipScan: null, patternScan: null, snapshots, trend: { state: "UP" }, marketId: "IN", spy: spy(90, 100) });
+const inRanking = rt.buildRanking({ candidates: [{ ...candidate, price: 2400 }], patternScan: null, snapshots, trend: { state: "UP" }, marketId: "IN", spy: spy(90, 100) });
 for (const x of inRanking.items) { assert.equal(x.chart_pattern, undefined); assert.equal(x.market_regime, undefined); }
 console.log("chart label checks passed");

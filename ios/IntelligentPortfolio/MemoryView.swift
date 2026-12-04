@@ -110,7 +110,7 @@ struct TrackRecordPanel: View {
     /// The summary for the chosen scanner; falls back to the Supertrend summary from older servers.
     private var chosen: TrackRecordStrategy? { record?.strategies?.first { $0.id == strategy } }
     private var shownSummary: TrackRecordSummary? { chosen?.summary ?? record?.summary }
-    private func shortName(_ id: String) -> String { id == "SUPERTREND" ? "Trend" : id == "DIP" ? "Dips" : id == "PATTERN" ? "Patterns" : "Skipped" }
+    private func shortName(_ id: String) -> String { id == "SUPERTREND" ? "Trend" : id == "PATTERN" ? "Patterns" : "Skipped" }
     @State private var showingMethod = false
     /// Averages and win rates are held back until this many ideas have finished, because fewer swing by luck.
     private static let enough = 30

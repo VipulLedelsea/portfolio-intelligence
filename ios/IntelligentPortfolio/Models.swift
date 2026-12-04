@@ -146,7 +146,6 @@ struct DiscoveryResponse: Decodable, Sendable {
     let marketTrends: [MarketTrend]?
     let allMarketTrends: [MarketTrend]?
     let recentSetups: [RecentSetup]?
-    let dipScan: DipScan?
     let patternScan: PatternScan?
     let ranking: RankedIdeas?
     let autoRefresh: Bool?
@@ -457,7 +456,6 @@ enum PlainWords {
     static func setup(strategy: String, long: Bool) -> String? {
         switch strategy.uppercased() {
         case let s where s.hasPrefix("SUPERTREND"): long ? "Uptrend that is getting stronger." : "Downtrend that is getting stronger."
-        case let s where s.contains("DIP"): "A dip in a stock that is in an uptrend, while the market is under stress."
         case let s where s.hasPrefix("PATTERN"): long ? "Broke out upward on a strong day. Experimental scan." : "Broke down on a weak day. Experimental scan."
         default: nil
         }
@@ -501,9 +499,6 @@ extension RankedIdea {
         if s.hasPrefix("SUPERTREND") {
             good.append(isLong ? "The stock has been rising on the daily chart" : "The stock has been falling on the daily chart")
             good.append("The move is gaining strength")
-        } else if s.contains("DIP") {
-            good.append("The stock is in an uptrend and has dipped")
-            good.append("The market is under stress, which is when dips paid off in testing")
         }
         if inBuyRange { good.append("The price is still near the signal") }
         if !isOld, ageDays != nil { good.append("The signal is fresh") }
@@ -561,49 +556,6 @@ struct PatternPick: Decodable, Identifiable, Hashable, Sendable {
     let target2: Double
     let failureLevel: Double
     let horizonTradingDays: Int
-    let referenceLines: [ReferenceLine]?
-    let bars: [DailyBar]?
-}
-
-/// The second scanner mode: dips inside an uptrend, shown only while the market is under stress.
-struct DipScan: Decodable, Sendable {
-    let available: Bool
-    let reason: String?
-    let gate: DipGate?
-    let scanned: Int?
-    let dipCount: Int?
-    let candidates: [DipPick]?
-    let waiting: [DipPick]?
-    let method: String?
-}
-
-struct DipGate: Decodable, Sendable {
-    let open: Bool
-    let spy5DPct: Double?
-    let breadthPct: Double
-    let headline: String
-    let note: String
-}
-
-struct DipPick: Decodable, Identifiable, Hashable, Sendable {
-    var id: String { symbol }
-    let symbol: String
-    let company: String
-    let sector: String
-    let currencySymbol: String?
-    let priceDecimals: Int?
-    let price: Double
-    let signalClose: Double
-    let rsi2: Double
-    let return3DPct: Double
-    let aboveSma200Pct: Double
-    let sharp: Bool
-    let score: Double
-    let label: String
-    let atr14Pct: Double
-    let stopPrice: Double
-    let target1: Double
-    let target2: Double
     let referenceLines: [ReferenceLine]?
     let bars: [DailyBar]?
 }
@@ -786,7 +738,7 @@ struct TrackRecordResponse: Decodable, Sendable {
     let since: String?
     let horizonTradingDays: Int?
     let summary: TrackRecordSummary?
-    /// One summary per scanner (Supertrend, dip scan, and dips seen while the market gate was closed), so they can be compared.
+    /// One summary per scanner (Supertrend and pattern), so they can be compared.
     let strategies: [TrackRecordStrategy]?
     /// Results grouped by the bull-versus-bear debate's lean, and what the graded picks have in common.
     let debate: [TrackRecordStrategy]?
@@ -922,7 +874,7 @@ struct Holding: Decodable, Identifiable, Sendable {
     let previousAction: String?
     let actionSince: String?
     let lastEntry: LastEntry?
-    /// Advisory profit lock on Supertrend-exit positions: armed by a daily close 3% over the buy price, set 1% over it. Absent on older payloads and on dip or pattern buys.
+    /// Advisory profit lock on Supertrend-exit positions: armed by a daily close 3% over the buy price, set 1% over it. Absent on older payloads and on pattern buys.
     let profitLock: ProfitLock?
     /// "LONG" or "SHORT". Absent on older payloads, which are longs.
     let direction: String?

@@ -175,7 +175,7 @@ struct ScannerView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 SectionLabel(text: "Browse by scan type")
-                                Text("The trend, dip and pattern lists, one by one.")
+                                Text("The trend and pattern lists, one by one.")
                                     .font(.caption).foregroundStyle(AppTheme.muted)
                             }
                             Spacer(minLength: 8)
@@ -246,15 +246,6 @@ struct ScannerView: View {
                                 }
                             }
                         }
-                    }
-
-                    if let dip = discovery.dipScan, dip.available {
-                        let ideas = dip.candidates?.count ?? 0
-                        ScannerBoxHeader(title: "Dip scan",
-                                         chip: dip.gate?.open == true ? "\(ideas) \(ideas == 1 ? "idea" : "ideas")" : "Market calm",
-                                         tint: dip.gate?.open == true ? AppTheme.mint : AppTheme.muted)
-                            .padding(.top, 18)
-                        DipScanSection(dip: dip)
                     }
 
                     if let pattern = discovery.patternScan, pattern.available {
@@ -556,55 +547,6 @@ private struct ScannerBoxHeader: View {
     }
 }
 
-/// The dip scan: a banner for the market gate, then the dips (only while the gate is open) with their stop and targets.
-private struct DipScanSection: View {
-    let dip: DipScan
-    @State private var selected: DipPick?
-
-    var body: some View {
-        VStack(spacing: 12) {
-            if let gate = dip.gate {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: gate.open ? "bolt.fill" : "moon.zzz.fill")
-                        .foregroundStyle(gate.open ? AppTheme.mint : AppTheme.muted)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(gate.headline).font(.headline)
-                        Text(gate.note).font(.footnote).foregroundStyle(AppTheme.muted)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .panel()
-            }
-            if let picks = dip.candidates, !picks.isEmpty {
-                ListFrame {
-                    ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
-                        if index > 0 { RowDivider() }
-                        Button { selected = pick } label: { DipRow(pick: pick, active: true) }.buttonStyle(.plain)
-                    }
-                }
-            } else if let waiting = dip.waiting, !waiting.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(text: "Dips waiting for market stress · not ideas")
-                    Text("These stocks are in a dip, but dips only paid off in backtests while the market was under stress.")
-                        .font(.caption).foregroundStyle(AppTheme.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ListFrame {
-                    ForEach(Array(waiting.prefix(8).enumerated()), id: \.element.id) { index, pick in
-                        if index > 0 { RowDivider() }
-                        Button { selected = pick } label: { DipRow(pick: pick, active: false) }.buttonStyle(.plain)
-                    }
-                }
-            }
-            Text("Long ideas only, from a backtest on past data. Results are hypothetical, and each pick is logged to the track record so live results can confirm or reject the rule. Research, not advice.")
-                .font(.caption2).foregroundStyle(AppTheme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .sheet(item: $selected) { pick in DipDetailSheet(pick: pick) }
-    }
-}
-
 /// Top ideas: every scanner's setups in one ranked list, one card each. Skipped ideas and data gaps sit behind one disclosure.
 private struct RankedIdeasSection: View {
     let ranking: RankedIdeas
@@ -740,19 +682,17 @@ struct StrengthBar: View {
 private func scannerTint(_ strategy: String) -> Color {
     switch strategy {
     case "SUPERTREND": AppTheme.mint
-    case "DIP": AppTheme.amber
     case "PATTERN": AppTheme.sky
     default: AppTheme.muted
     }
 }
 
-/// Which strategy the idea comes from: the Supertrend trend flip, a dip in an uptrend, or a candlestick pattern on a breakout.
+/// Which strategy the idea comes from: the Supertrend trend flip or a candlestick pattern on a breakout.
 private struct StrategyTag: View {
     let strategy: String
     private var name: String {
         switch strategy.uppercased() {
         case "SUPERTREND": "Supertrend"
-        case "DIP": "Dip"
         case "PATTERN": "Pattern"
         default: strategy.capitalized
         }
@@ -1280,93 +1220,6 @@ private struct PatternDetailSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
-    }
-}
-
-/// A dip pick's daily chart with its entry, stop and targets, and the chart reference lines beside them.
-private struct DipDetailSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let pick: DipPick
-    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
-    private var candles: [Candle] {
-        (pick.bars ?? []).map { Candle(date: $0.d, open: $0.o, high: $0.h, low: $0.l, close: $0.c, supertrend: nil, supertrendDirection: nil, barStatus: nil) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("\(pick.company) · \(pick.label)").font(.subheadline).foregroundStyle(AppTheme.muted)
-                    if candles.count > 1 {
-                        CandlestickChart(series: candles,
-                                         levels: ScenarioLevels(reference: pick.signalClose, current: pick.price, risk: pick.stopPrice, target1: pick.target1, target2: pick.target2),
-                                         referenceLines: pick.referenceLines ?? [])
-                            .aspectRatio(1.5, contentMode: .fit)
-                            .frame(minHeight: 240, maxHeight: 440)
-                            .panel()
-                        Text("Daily candles, last 60 sessions. Amber is the signal close, red the stop, green the targets, blue dotted lines the chart reference.")
-                            .font(.caption).foregroundStyle(AppTheme.muted)
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                        tile("Signal close", money(pick.signalClose))
-                        tile("Now", money(pick.price))
-                        tile("Stop (2 ATR)", money(pick.stopPrice))
-                        tile("Target 1 (1 ATR)", money(pick.target1))
-                        tile("Target 2 (2 ATR)", money(pick.target2))
-                        tile("RSI(2)", String(format: "%.0f", pick.rsi2))
-                    }
-                    ReferenceLinesList(lines: pick.referenceLines ?? [], currency: pick.currencySymbol, decimals: pick.priceDecimals)
-                }
-                .padding(16)
-            }
-            .background(AppTheme.background)
-            .navigationTitle(pick.symbol)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        }
-    }
-
-    private func tile(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading) {
-            Text(title.uppercased()).font(.caption2).foregroundStyle(AppTheme.muted)
-            Text(value).font(.headline.monospaced())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .panel()
-    }
-}
-
-private struct DipRow: View {
-    let pick: DipPick
-    let active: Bool
-    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Monogram(symbol: pick.symbol, colour: active ? AppTheme.mint : AppTheme.muted)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(pick.symbol).font(.headline)
-                    if pick.sharp {
-                        Text("Sharp").font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.amber)
-                            .padding(.horizontal, 7).padding(.vertical, 2).background(AppTheme.amber.opacity(0.15), in: Capsule())
-                    }
-                }
-                Text("\(pick.company) · \(Int(pick.score))/100").font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
-                Text(String(format: "RSI(2) %.0f · 3-day %+.1f%% · %.1f%% above 200-day", pick.rsi2, pick.return3DPct, pick.aboveSma200Pct))
-                    .font(.caption2).foregroundStyle(AppTheme.muted)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(money(pick.price)).font(.headline)
-                Text("Stop \(money(pick.stopPrice))").font(.caption).foregroundStyle(AppTheme.red)
-                Text("Target \(money(pick.target1))").font(.caption).foregroundStyle(AppTheme.mint)
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(active ? 1 : 0.7)
-        .accessibilityElement(children: .combine)
     }
 }
 

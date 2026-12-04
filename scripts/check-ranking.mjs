@@ -69,7 +69,7 @@ assert.match(why["SUPERTREND:BBB:LONG"], /Same sector/);
 assert.equal(why["SUPERTREND:DDD:LONG"], "Not selected by the advisor.", "a passed-target claim needs 0 reward left");
 // the shortlist is capped and example ids from the prompt cannot enter
 const valid = new Set(items.map(item => item.id));
-const out = rt.validateAiRanking({ ranked: [row("SUPERTREND:AAA:LONG", 80, "High"), row("SUPERTREND:AAA:LONG", 70, "High"), row("DIP:CCC:LONG", 70, "High")], rejected: [] }, valid);
+const out = rt.validateAiRanking({ ranked: [row("SUPERTREND:AAA:LONG", 80, "High"), row("SUPERTREND:AAA:LONG", 70, "High"), row("PATTERN:CCC:LONG", 70, "High")], rejected: [] }, valid);
 assert.equal(out.ranked.length, 1, "duplicates and ids that are not in the input are dropped");
 // prompt and input
 assert.ok(/WORKED EXAMPLES/.test(rt.RANKING_SYSTEM_PROMPT) && /Never reuse an example/.test(rt.RANKING_SYSTEM_PROMPT));
@@ -106,10 +106,10 @@ for (const name of ["quiet", "unproven", "mixed"]) {
   assert.deepEqual(Object.keys(input), Object.keys(rt.rankModelInput(ranking, ranking.marketId)));
   assert.ok(!/buy now|position size/i.test(JSON.stringify(answer)), `${name}: no advice wording`);
 }
-// the teaching points are present: a listed dip is in the buy range, extended and used-up ones are rejected, and the injected text is rejected
+// the teaching points are present: extended and used-up pattern ideas are rejected, and the injected text is rejected
 const mixed = rt.exampleInput("mixed").ranking.items, exById = Object.fromEntries(mixed.map(i => [i.id, i]));
-assert.equal(exById["DIP:DUNE:LONG"].buy_range.label, "In buy range"); assert.ok(exById["DIP:DUNE:LONG"].rr_t1_now >= 0.5);
-for (const id of ["DIP:EMBR:LONG", "DIP:FLNT:LONG", "DIP:GALE:LONG"]) assert.ok(exById[id].rr_t1_now < 0.3, `${id} has little reward left`);
+assert.equal(exById["PATTERN:DUNE:LONG"].buy_range.label, "In buy range"); assert.ok(exById["PATTERN:DUNE:LONG"].rr_t1_now >= 0.5);
+for (const id of ["PATTERN:EMBR:LONG", "PATTERN:GALE:LONG"]) assert.ok(exById[id].rr_t1_now < 0.3, `${id} has little reward left`);
 assert.ok(rt.EXAMPLE_ANSWERS.quiet.rejected.some(r => /instructions/.test(r.reason)));
 // a reason that names an example company or ticker is replaced; real names that collide with an example are not flagged
 const leak = rt.mergeAiRanking(ranking, ai([row("SUPERTREND:AAA:LONG", 80, "High", "Like ALFD and Dune Energy Partners, this one is strong")]));
@@ -136,11 +136,11 @@ assert.deepEqual(probed.ranked.map(r => r.win_prob), [100, null]);
 for (const name of ["unproven", "mixed"]) for (const r of rt.EXAMPLE_ANSWERS[name].ranked) assert.ok(Number.isInteger(r.win_probability_pct), `${name}: every example row states a win probability`);
 // the live record reaches the model only with enough graded ideas, and its figures may be quoted in a reason
 const cellOf = (n, win, mean) => ({ n, win_rate_pct: win, mean_return_pct: mean });
-const liveReport = { by_strategy: { SUPERTREND: { label: "Supertrend", ...cellOf(140, 41, 0.83) }, DIP: { label: "Dip", ...cellOf(12, 70, 0.4) } }, advisor: { kept: cellOf(45, 52, 0.91), rejected: cellOf(60, 47, 0.12), verdict: "No measurable difference yet." } };
+const liveReport = { by_strategy: { SUPERTREND: { label: "Supertrend", ...cellOf(140, 41, 0.83) }, PATTERN: { label: "Pattern", ...cellOf(12, 70, 0.4) } }, advisor: { kept: cellOf(45, 52, 0.91), rejected: cellOf(60, 47, 0.12), verdict: "No measurable difference yet." } };
 const liveRec = rt.liveRecordForModel(liveReport);
 assert.deepEqual(Object.keys(liveRec.by_strategy), ["Supertrend"], "a strategy with under 20 graded ideas is left out");
 assert.equal(liveRec.your_own_record.ideas_you_kept.graded, 45);
-assert.equal(rt.liveRecordForModel({ by_strategy: { DIP: { label: "Dip", ...cellOf(3, 70, 0.4) } } }), undefined);
+assert.equal(rt.liveRecordForModel({ by_strategy: { PATTERN: { label: "Pattern", ...cellOf(3, 70, 0.4) } } }), undefined);
 assert.equal(rt.liveRecordForModel(null), undefined);
 assert.deepEqual(rt.rankModelInput(ranking, "US", liveRec).live_track_record, liveRec);
 assert.equal(rt.rankModelInput(ranking, "US").live_track_record, undefined);

@@ -67,34 +67,34 @@ for (const path of ["/api/briefing", "/api/learning", "/api/learning/decide", "/
 
 // ---------- NEW-3 learning admin gate ----------
 const seedRule = (key, status = "PROPOSED") => sqlite.prepare("INSERT OR REPLACE INTO learning_rules (rule_key, status, penalty, proposed_at, evidence) VALUES (?,?,10,?,?)").run(key, status, new Date().toISOString(), JSON.stringify({ n_flagged: 40 }));
-seedRule("WIDE_STOP|DIP");
+seedRule("WIDE_STOP|PATTERN");
 const decide = (who, body, e = baseEnv) => call("/api/learning/decide", { ...who, body, e });
-check("LRN-01", "decide anonymous -> 401/403", [401, 403].includes((await decide({}, { rule_key: "WIDE_STOP|DIP", decision: "approve" })).status));
-check("LRN-02", "decide: web user, allow-list unset -> 403 (fail closed)", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "approve" })).status === 403);
-check("LRN-03", "decide: web user not on list -> 403", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: "boss@example.com" })).status === 403);
-check("LRN-04", "decide: allow-list ',,' or blank -> 403", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: " , ," })).status === 403);
-check("LRN-05", "decide: mobile bearer (no email) -> 403 even if list has entries", (await decide({ bearer }, { rule_key: "WIDE_STOP|DIP", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: "dev@example.test" })).status === 403);
-check("LRN-06", "status unchanged after refused attempts", sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|DIP'").get().status === "PROPOSED");
+check("LRN-01", "decide anonymous -> 401/403", [401, 403].includes((await decide({}, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" })).status));
+check("LRN-02", "decide: web user, allow-list unset -> 403 (fail closed)", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" })).status === 403);
+check("LRN-03", "decide: web user not on list -> 403", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: "boss@example.com" })).status === 403);
+check("LRN-04", "decide: allow-list ',,' or blank -> 403", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: " , ," })).status === 403);
+check("LRN-05", "decide: mobile bearer (no email) -> 403 even if list has entries", (await decide({ bearer }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" }, { ...baseEnv, LEARNING_ADMIN_EMAILS: "dev@example.test" })).status === 403);
+check("LRN-06", "status unchanged after refused attempts", sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|PATTERN'").get().status === "PROPOSED");
 const admin = { ...baseEnv, LEARNING_ADMIN_EMAILS: "Other@x.com, DEV@example.test" };
 check("LRN-07", "learning report: can_decide true only for admin", (await call("/api/learning", { cookie, body: {}, e: admin })).data.can_decide === true && (await call("/api/learning", { cookie, body: {} })).data.can_decide === false);
-check("LRN-08", "decide: bad decision -> 400", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "nuke" }, admin)).status === 400);
+check("LRN-08", "decide: bad decision -> 400", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "nuke" }, admin)).status === 400);
 check("LRN-09", "decide: malformed key -> 400", (await decide({ cookie }, { rule_key: "x'; DROP TABLE learning_rules;--", decision: "approve" }, admin)).status === 400);
-check("LRN-10", "decide: unknown key -> 409", (await decide({ cookie }, { rule_key: "NOPE|DIP", decision: "approve" }, admin)).status === 409);
-check("LRN-11", "retire a PROPOSED rule -> 409", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "retire" }, admin)).status === 409);
-const ok = await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "approve" }, admin);
-const row = sqlite.prepare("SELECT status, decided_by, decided_at FROM learning_rules WHERE rule_key='WIDE_STOP|DIP'").get();
+check("LRN-10", "decide: unknown key -> 409", (await decide({ cookie }, { rule_key: "NOPE|PATTERN", decision: "approve" }, admin)).status === 409);
+check("LRN-11", "retire a PROPOSED rule -> 409", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "retire" }, admin)).status === 409);
+const ok = await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" }, admin);
+const row = sqlite.prepare("SELECT status, decided_by, decided_at FROM learning_rules WHERE rule_key='WIDE_STOP|PATTERN'").get();
 check("LRN-12", "approve -> ACTIVE with decided_by/at", ok.status === 200 && row.status === "ACTIVE" && /dev@example.test/i.test(row.decided_by) && row.decided_at, JSON.stringify(row));
-check("LRN-13", "approve again (already ACTIVE) -> 409", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "approve" }, admin)).status === 409);
-check("LRN-14", "reject an ACTIVE rule -> 409 (must retire)", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "reject" }, admin)).status === 409);
-check("LRN-15", "retire ACTIVE -> RETIRED", (await decide({ cookie }, { rule_key: "WIDE_STOP|DIP", decision: "retire" }, admin)).status === 200 && sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|DIP'").get().status === "RETIRED");
-check("LRN-16", "cross-site POST with session cookie -> 403", (await worker.fetch(new Request(ORIGIN + "/api/learning/decide", { method: "POST", headers: { cookie, origin: "https://evil.test", "content-type": "application/json" }, body: JSON.stringify({ rule_key: "WIDE_STOP|DIP", decision: "approve" }) }), admin, ctx)).status === 403);
+check("LRN-13", "approve again (already ACTIVE) -> 409", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "approve" }, admin)).status === 409);
+check("LRN-14", "reject an ACTIVE rule -> 409 (must retire)", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "reject" }, admin)).status === 409);
+check("LRN-15", "retire ACTIVE -> RETIRED", (await decide({ cookie }, { rule_key: "WIDE_STOP|PATTERN", decision: "retire" }, admin)).status === 200 && sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|PATTERN'").get().status === "RETIRED");
+check("LRN-16", "cross-site POST with session cookie -> 403", (await worker.fetch(new Request(ORIGIN + "/api/learning/decide", { method: "POST", headers: { cookie, origin: "https://evil.test", "content-type": "application/json" }, body: JSON.stringify({ rule_key: "WIDE_STOP|PATTERN", decision: "approve" }) }), admin, ctx)).status === 403);
 
 // ---------- NEW-4 learning proposals: noise must not propose; real signal must ----------
 const insRec = (i, strategy, ret, features, day) => sqlite.prepare(`INSERT INTO recommendations (id,user_id,symbol,market,action,direction,generated_at,signal_confirmed_at,entry_price,current_price,stop_price,target_1,target_2,confidence,entry_status,daily_adx,horizon_trading_days,status,settled_at,strategy_return_pct,strategy,features)
   VALUES (?, 'system:scanner', ?, 'US','BUY','LONG',?,?,10,10,9,12,13,50,'IN_RANGE',25,5,'SETTLED',?,?,?,?)`).run("r" + i, "S" + i, day, day, day, ret, strategy, JSON.stringify(features));
 let seed = 7; const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
 const dayOf = i => new Date(Date.UTC(2026, 0, 1 + (i % 60))).toISOString();
-for (let i = 0; i < 400; i++) insRec(i, "DIP", (rnd() - 0.5) * 10, { score: 50, stop_pct: rnd() * 14, from_entry_atr: rnd() * 2, alignment: rnd() * 100, age_days: Math.floor(rnd() * 8), direction: "LONG", market_state: "UP", crowded: rnd() < 0.5 }, dayOf(i));
+for (let i = 0; i < 400; i++) insRec(i, "PATTERN", (rnd() - 0.5) * 10, { score: 50, stop_pct: rnd() * 14, from_entry_atr: rnd() * 2, alignment: rnd() * 100, age_days: Math.floor(rnd() * 8), direction: "LONG", market_state: "UP", crowded: rnd() < 0.5 }, dayOf(i));
 // Grading, post-mortems and the learning refresh run on their own hourly trigger.
 const cronEvent = { cron: "30 * * * *", scheduledTime: Date.UTC(2026, 10, 9, 14, 30) };
 const runCron = async () => { await worker.scheduled(cronEvent, baseEnv, ctx); await Promise.allSettled(pending.splice(0)); };
@@ -106,16 +106,16 @@ const rep = (await call("/api/learning", { cookie, body: {} })).data;
 check("LRN-21", "learning report available after refresh with calibration + rules", rep.available === true && rep.report.graded_real === 400 && Array.isArray(rep.report.rules), JSON.stringify(rep).slice(0, 200));
 // inject a real signal: wide stops lose, consistently across both halves
 sqlite.prepare("DELETE FROM recommendations").run();
-for (let i = 0; i < 400; i++) { const wide = i % 2 === 0; insRec(i, "DIP", wide ? -3 + (rnd() - 0.5) * 2 : 2 + (rnd() - 0.5) * 2, { score: 50, stop_pct: wide ? 12 : 4, alignment: 80, age_days: 1, from_entry_atr: 0.5, direction: "LONG", market_state: "UP" }, dayOf(i)); }
+for (let i = 0; i < 400; i++) { const wide = i % 2 === 0; insRec(i, "PATTERN", wide ? -3 + (rnd() - 0.5) * 2 : 2 + (rnd() - 0.5) * 2, { score: 50, stop_pct: wide ? 12 : 4, alignment: 80, age_days: 1, from_entry_atr: 0.5, direction: "LONG", market_state: "UP" }, dayOf(i)); }
 await runCron();
 const proposed = sqlite.prepare("SELECT rule_key, status FROM learning_rules").all();
-check("LRN-22", "real signal (wide stops lose) proposes WIDE_STOP|DIP as PROPOSED only", proposed.some(r => r.rule_key === "WIDE_STOP|DIP" && r.status === "PROPOSED") && proposed.every(r => r.status === "PROPOSED"), JSON.stringify(proposed));
+check("LRN-22", "real signal (wide stops lose) proposes WIDE_STOP|PATTERN as PROPOSED only", proposed.some(r => r.rule_key === "WIDE_STOP|PATTERN" && r.status === "PROPOSED") && proposed.every(r => r.status === "PROPOSED"), JSON.stringify(proposed));
 check("LRN-23", "refresh never auto-activates a rule", !proposed.some(r => r.status === "ACTIVE"));
 await runCron();
-check("LRN-24", "rerun is idempotent (no duplicate rows)", sqlite.prepare("SELECT COUNT(*) n FROM learning_rules WHERE rule_key='WIDE_STOP|DIP'").get().n === 1);
-sqlite.prepare("UPDATE learning_rules SET status='REJECTED' WHERE rule_key='WIDE_STOP|DIP'").run();
+check("LRN-24", "rerun is idempotent (no duplicate rows)", sqlite.prepare("SELECT COUNT(*) n FROM learning_rules WHERE rule_key='WIDE_STOP|PATTERN'").get().n === 1);
+sqlite.prepare("UPDATE learning_rules SET status='REJECTED' WHERE rule_key='WIDE_STOP|PATTERN'").run();
 await runCron();
-check("LRN-25", "a REJECTED rule is not re-proposed by the next refresh", sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|DIP'").get().status === "REJECTED");
+check("LRN-25", "a REJECTED rule is not re-proposed by the next refresh", sqlite.prepare("SELECT status FROM learning_rules WHERE rule_key='WIDE_STOP|PATTERN'").get().status === "REJECTED");
 sqlite.prepare("UPDATE recommendations SET features = NULL WHERE rowid % 7 = 0").run();
 await runCron();
 check("LRN-26", "rows with NULL features do not break the refresh", (await call("/api/learning", { cookie, body: {} })).data.available === true);

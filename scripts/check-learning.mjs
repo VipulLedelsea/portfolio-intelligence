@@ -14,7 +14,7 @@ const RANK_FILTER_LABELS={ STOP_HIT:"stop already hit", CHASED:"price already ra
 const edgarCacheWrite=async()=>{},edgarCacheRead=async()=>null,requireSubscription=async()=>{},requestUser=async()=>null,readBody=async()=>({});\n${stateFor}\n${source.slice(start, end)}\nexport { epsSurpriseOf, pickFeatures, learnedPenalty, evaluateLearningRule, buildLearningReport, buildAdvisorReport, learningAdmin, LEARNING_RULES };`;
 const { epsSurpriseOf, pickFeatures, learnedPenalty, evaluateLearningRule, buildLearningReport, buildAdvisorReport, learningAdmin } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 
-const item = { strategy: "DIP", direction: "LONG", sector: "Energy", score: 61, from_entry_atr: 0.4, stop_pct: 9.2, rr_t1: 0.5, alignment_score: 70, age_days: 1, volume_ratio: null, atr_pct: 3, crowded: false, filing: { earnings_in_days: 5, cautions: [] } };
+const item = { strategy: "PATTERN", direction: "LONG", sector: "Energy", score: 61, from_entry_atr: 0.4, stop_pct: 9.2, rr_t1: 0.5, alignment_score: 70, age_days: 1, volume_ratio: null, atr_pct: 3, crowded: false, filing: { earnings_in_days: 5, cautions: [] } };
 const f = pickFeatures(item, "DOWN");
 assert.equal(f.stop_pct, 9.2); assert.equal(f.earnings_in_days, 5); assert.equal(f.market_state, "DOWN"); assert.equal(f.volume_ratio, null);
 
@@ -33,11 +33,11 @@ assert.equal(epsSurpriseOf({ earnings_in_days: 5 }, 100), null); assert.equal(ep
 assert.equal(epsSurpriseOf({ ...filed("2026-11-02", 1.5, 2.0), checked_at: undefined }, 100).label, null, "No check date: no label");
 const withEps = pickFeatures({ ...item, price: 50, filing: { ...item.filing, ...filed("2026-11-02", 1.5, 1.4) } }, "UP");
 assert.equal(withEps.eps_surprise, "MISS"); assert.equal(withEps.eps_surprise_pct_of_price, -0.2); assert.equal(withEps.eps_report_days_ago, 10);
-assert.equal(learnedPenalty({ ...item, price: 50, stop_pct: 5, filing: filed("2026-11-02", 1.5, 1.0) }, "UP", [{ rule_key: "WIDE_STOP|DIP", penalty: 10 }]).points, 0, "An EPS miss takes no points off");
+assert.equal(learnedPenalty({ ...item, price: 50, stop_pct: 5, filing: filed("2026-11-02", 1.5, 1.0) }, "UP", [{ rule_key: "WIDE_STOP|PATTERN", penalty: 10 }]).points, 0, "An EPS miss takes no points off");
 
 // Approved rules only touch their own strategy and condition.
-const rules = [{ rule_key: "WIDE_STOP|DIP", penalty: 10 }];
-assert.equal(learnedPenalty(item, "UP", rules).points, 10, "A wide-stop dip is penalised");
+const rules = [{ rule_key: "WIDE_STOP|PATTERN", penalty: 10 }];
+assert.equal(learnedPenalty(item, "UP", rules).points, 10, "A wide-stop pattern idea is penalised");
 assert.equal(learnedPenalty({ ...item, stop_pct: 5 }, "UP", rules).points, 0, "A narrow stop is not");
 assert.equal(learnedPenalty({ ...item, strategy: "SUPERTREND" }, "UP", rules).points, 0, "Another strategy is not");
 assert.equal(learnedPenalty(item, "UP", []).points, 0);
@@ -59,16 +59,16 @@ assert.equal(better.proposable, false, "Only rules that mark WORSE picks are pro
 
 // The report: calibration, filter value and per-strategy rules.
 const row = (strategy, ret, score, extra = {}) => ({ strategy, ret, date: "2026-02-10", features: { score, stop_pct: 5, strategy, ...extra } });
-const rows = [...Array.from({ length: 12 }, () => row("DIP", -1, 30)), ...Array.from({ length: 12 }, () => row("DIP", 0.5, 50)), ...Array.from({ length: 12 }, () => row("DIP", 1.5, 62)), ...Array.from({ length: 12 }, () => row("DIP", 3, 80)),
-  ...Array.from({ length: 25 }, () => row("DIP", -2, null, { skip_code: "CHASED" }))];
+const rows = [...Array.from({ length: 12 }, () => row("PATTERN", -1, 30)), ...Array.from({ length: 12 }, () => row("PATTERN", 0.5, 50)), ...Array.from({ length: 12 }, () => row("PATTERN", 1.5, 62)), ...Array.from({ length: 12 }, () => row("PATTERN", 3, 80)),
+  ...Array.from({ length: 25 }, () => row("PATTERN", -2, null, { skip_code: "CHASED" }))];
 const report = buildLearningReport(rows);
 assert.equal(report.graded_real, 48); assert.equal(report.graded_shadow, 25);
 assert.match(report.calibration_note, /Higher scores did better/);
 const chased = report.filters.find(x => x.code === "CHASED");
 assert.equal(chased.n, 25); assert.match(chased.verdict, /filter looks right/);
-assert.equal(report.rules.length, 18, "Six rules for each of three strategies");
+assert.equal(report.rules.length, 12, "Six rules for each of two strategies");
 assert.ok(report.note.includes("Early days"));
-const backwards = buildLearningReport([...Array.from({ length: 12 }, () => row("DIP", 3, 30)), ...Array.from({ length: 12 }, () => row("DIP", 1, 50)), ...Array.from({ length: 12 }, () => row("DIP", -1, 80))]);
+const backwards = buildLearningReport([...Array.from({ length: 12 }, () => row("PATTERN", 3, 30)), ...Array.from({ length: 12 }, () => row("PATTERN", 1, 50)), ...Array.from({ length: 12 }, () => row("PATTERN", -1, 80))]);
 assert.match(backwards.calibration_note, /did NOT reliably do better/);
 
 // Only the configured administrator can decide.
@@ -79,7 +79,7 @@ assert.equal(learningAdmin({ email: null }, { LEARNING_ADMIN_EMAILS: "a@x.com" }
 
 // ---- Did the advisor add anything? ----
 // 40 kept ideas that gained about 2% and 40 rejected ones that lost about 1%, spread over 20 days: a real difference must be reported as value added.
-const advRow = (verdict, ret, i, extra = {}) => ({ strategy: "DIP", ret: 99, adv_ret: ret + (i % 3 - 1) * 0.5, date: `2026-03-${String(1 + i % 20).padStart(2, "0")}`, features: { score: 60 }, advisor: { verdict, prompt: "p1", ...extra } });
+const advRow = (verdict, ret, i, extra = {}) => ({ strategy: "PATTERN", ret: 99, adv_ret: ret + (i % 3 - 1) * 0.5, date: `2026-03-${String(1 + i % 20).padStart(2, "0")}`, features: { score: 60 }, advisor: { verdict, prompt: "p1", ...extra } });
 const advGood = buildAdvisorReport([...Array.from({ length: 40 }, (_, i) => advRow("KEPT", 2, i, { confidence: i % 2 ? "High" : "Med", win_prob: 60 })), ...Array.from({ length: 40 }, (_, i) => advRow("REJECTED", -1, i, { by: i % 4 ? "model" : "code" }))]);
 assert.equal(advGood.kept.n, 40); assert.equal(advGood.rejected.n, 40); assert.ok(Math.abs(advGood.kept.mean_return_pct - 2) < 0.05, "the result is measured from the verdict price, not the logged return");
 assert.ok(advGood.diff > 2.5 && advGood.ci[0] > 0); assert.match(advGood.verdict, /adding value/);
@@ -93,9 +93,9 @@ assert.match(advBad.verdict, /WORSE/);
 const advFlat = buildAdvisorReport([...Array.from({ length: 40 }, (_, i) => advRow("KEPT", 1, i)), ...Array.from({ length: 40 }, (_, i) => advRow("REJECTED", 1, i, { by: "model" }))]);
 assert.match(advFlat.verdict, /No measurable difference/);
 // advThin samples and ideas with no verdict say nothing
-const advThin = buildAdvisorReport([...Array.from({ length: 10 }, (_, i) => advRow("KEPT", 5, i)), ...Array.from({ length: 10 }, (_, i) => advRow("REJECTED", -5, i)), { strategy: "DIP", ret: 1, adv_ret: null, date: "2026-03-01", features: {}, advisor: null }]);
+const advThin = buildAdvisorReport([...Array.from({ length: 10 }, (_, i) => advRow("KEPT", 5, i)), ...Array.from({ length: 10 }, (_, i) => advRow("REJECTED", -5, i)), { strategy: "PATTERN", ret: 1, adv_ret: null, date: "2026-03-01", features: {}, advisor: null }]);
 assert.match(advThin.verdict, /Too early/); assert.equal(advThin.judged, 20); assert.equal(advThin.ci, null);
-assert.ok(report.advisor && report.by_strategy.DIP, "the main report carries the advisor section and results by strategy");
+assert.ok(report.advisor && report.by_strategy.PATTERN, "the main report carries the advisor section and results by strategy");
 console.log("Learning checks passed");
 
 // Forex: the market state is the US Dollar Index, read per pair. A rising dollar is a headwind for long EUR/USD, a tailwind for long USD/JPY and neutral for a cross.
