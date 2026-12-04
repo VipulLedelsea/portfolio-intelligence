@@ -62,6 +62,19 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertTrue(overlays.summary.contains("Trail up for 3 days"))
     }
 
+    func testToolkitScanDecodes() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let json = #"{"available":true,"scanned":498,"long_count":1,"candidates":[{"symbol":"DG","company":"Dollar General","sector":"Consumer Staples","currency_symbol":"$","price_decimals":2,"price":137.38,"signal_close":134.02,"signal_as_of":"2026-12-03","age_bars":0,"daily_adx":28.1,"above_sma200":true,"score":81.5,"label":"Trend Catcher turned up above a rising Smart Trail today","atr_14_pct":2.1,"stop_price":129.56,"target_1":138.48,"target_2":142.94,"horizon_trading_days":10,"trail":129.56,"catcher":132.9,"bars":[{"d":"2026-12-03","o":133,"h":135,"l":132,"c":134.02}],"overlays":null}],"method":"m"}"#
+        let scan = try decoder.decode(ToolkitScan.self, from: Data(json.utf8))
+        XCTAssertEqual(scan.longCount, 1)
+        let pick = try XCTUnwrap(scan.candidates?.first)
+        XCTAssertEqual(pick.stopPrice, 129.56)
+        XCTAssertEqual(pick.ageBars, 0)
+        XCTAssertNil(pick.overlays)
+        XCTAssertEqual(pick.bars?.first?.c, 134.02)
+    }
+
     func testPairingExpiryParsesFractionalSeconds() throws {
         XCTAssertNotNil(PairingExpiryParser.date(from: "2026-10-31T12:00:00.000Z"))
     }

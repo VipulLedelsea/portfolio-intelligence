@@ -1538,7 +1538,8 @@ function buildToolkitScan(snapshots, metadata) {
   const picks = ready.map(snapshot => scoreToolkit(snapshot, metadata.get(snapshot.symbol))).filter(Boolean)
     .sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
   return {
-    available: true, experimental: true, scanned: ready.length, long_count: picks.length, candidates: picks.slice(0, 20),
+    available: true, experimental: false, scanned: ready.length, long_count: picks.length,
+    candidates: picks.slice(0, 20).map(pick => ({ ...pick, bars: snapshots.get(pick.symbol)?.chart_daily || [], overlays: overlayReading(DAILY_OHLC.get(`US:${pick.symbol}`) || LONG_DAILY_OHLC.get(`US:${pick.symbol}`)) })),
     method: "Trend toolkit: the Trend Catcher (a 10-bar adaptive average) turns up on one of the last three completed daily bars, the close is above it, and the Smart Trail (a ratcheting trail 2.5 daily ATRs from the best close) is rising. Entry is the next open. The stop is the Smart Trail (between 1 and 3 ATRs under the close), targets 1 and 2 are 1R and 2R, and any trade still open is closed at the close of day 10. Long only.",
   };
 }

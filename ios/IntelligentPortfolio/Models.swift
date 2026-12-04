@@ -146,6 +146,7 @@ struct DiscoveryResponse: Decodable, Sendable {
     let marketTrends: [MarketTrend]?
     let allMarketTrends: [MarketTrend]?
     let recentSetups: [RecentSetup]?
+    let toolkitScan: ToolkitScan?
     let patternScan: PatternScan?
     let ranking: RankedIdeas?
     let autoRefresh: Bool?
@@ -557,6 +558,42 @@ extension RankedIdea {
 }
 
 /// The third scanner mode (experimental): candlestick patterns on a breakout or breakdown day.
+/// The trend toolkit scan: the Trend Catcher turned up above a rising Smart Trail (our own rules; long only).
+struct ToolkitScan: Decodable, Sendable {
+    let available: Bool
+    let reason: String?
+    let scanned: Int?
+    let longCount: Int?
+    let candidates: [ToolkitPick]?
+    let method: String?
+}
+
+struct ToolkitPick: Decodable, Identifiable, Hashable, Sendable {
+    var id: String { symbol }
+    let symbol: String
+    let company: String
+    let sector: String
+    let currencySymbol: String?
+    let priceDecimals: Int?
+    let price: Double
+    let signalClose: Double
+    let signalAsOf: String
+    let ageBars: Int
+    let dailyAdx: Double
+    let aboveSma200: Bool
+    let score: Double
+    let label: String
+    let atr14Pct: Double
+    let stopPrice: Double
+    let target1: Double
+    let target2: Double
+    let horizonTradingDays: Int
+    let trail: Double
+    let catcher: Double
+    let bars: [DailyBar]?
+    let overlays: SignalOverlays?
+}
+
 struct PatternScan: Decodable, Sendable {
     let available: Bool
     let reason: String?
