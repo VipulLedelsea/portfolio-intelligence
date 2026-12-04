@@ -743,6 +743,11 @@ function rsiWilder(closes, period) {
   if (gain === null) return null;
   return loss === 0 ? 100 : 100 - 100 / (1 + gain / loss);
 }
+// The Trend toolkit scanner's input: its long signal on the last completed daily bars (worker/overlays.js), or null.
+function toolkitInputs(daily) {
+  if (typeof toolkitSignal !== "function" || daily.length < 80) return null;
+  try { return toolkitSignal(daily.slice(-260).map(bar => ({ date: bar.date, open: bar.open, high: bar.high, low: bar.low, close: bar.close }))); } catch { return null; }
+}
 function emaLast(values, period) { const k = 2 / (period + 1); let e = values[0]; for (let i = 1; i < values.length; i++) e = values[i] * k + e * (1 - k); return e; }
 function dipInputs(closes, daily) {
   if (closes.length < 201) return null;
@@ -912,6 +917,7 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
     atr_14: round(atr14, 4),
     atr_14_pct: round(atr14 / price * 100, 3),
     dip: dipInputs(closes, daily),
+    toolkit: toolkitInputs(daily),
     pattern: candlePatternInputs(daily),
     chart_label: chartLabelInputs(daily),
     high_252: round(Math.max(...highs.slice(-252)), 4),
@@ -1502,6 +1508,41 @@ function buyRange(direction, entry, atr, price) {
   };
 }
 
+// ---- Trend toolkit scan: the fourth scanner (experimental) ----
+// Our own trend toolkit as a trade suggester (worker/overlays.js, research/pattern-backtest/backtest50.mjs). A long is suggested when the Trend Catcher
+// (a fast adaptive average) turns up on one of the last three completed daily bars while the close is above it and the Smart Trail (a ratcheting
+// 2.5 ATR trail) is up. Backtest "Confirmation strong+" on the trail exit: +0.69% per trade, 36% wins, 6,627 trades, about +0.5% over a stock above its
+// 200-day average, but the edge was about twice as large in the first half as in the second. The stop is the Smart Trail itself (1 to 3 ATR under the close),
+// targets are 1R and 2R and the idea closes by day 10; that set of levels was not backtested. Long only: the mirror short was not tested.
+const TOOLKIT_MAX_AGE = 2;
+function scoreToolkit(snapshot, metadata = {}) {
+  const t = snapshot.toolkit;
+  if (!t || !(t.atr > 0) || !(t.close > t.trail)) return null;
+  const adx = numeric(snapshot.daily_adx?.value) || 0, above200 = snapshot.dip && snapshot.dip.close > snapshot.dip.sma_200;
+  const stopDistance = clamp(t.close - t.trail, t.atr, 3 * t.atr);
+  const score = round(clamp(52 + clamp(adx - 15, 0, 15) + (t.age === 0 ? 10 : t.age === 1 ? 5 : 0) + (above200 ? 6 : 0), 0, 100), 1);
+  return {
+    symbol: snapshot.symbol, company: metadata.company || snapshot.symbol, sector: metadata.sector || "Unknown",
+    currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
+    price: snapshot.price, signal_close: t.close, signal_as_of: t.as_of, age_bars: t.age, daily_adx: round(adx, 1), above_sma200: Boolean(above200), score,
+    label: `Trend Catcher turned up above a rising Smart Trail${t.age ? ` ${t.age} day${t.age === 1 ? "" : "s"} ago` : " today"}`,
+    atr_14: round(t.atr, 4), atr_14_pct: round(t.atr / t.close * 100, 2),
+    stop_price: round(Math.max(0.01, t.close - stopDistance), 4),
+    target_1: round(t.close + stopDistance, 4), target_2: round(t.close + 2 * stopDistance, 4),
+    horizon_trading_days: 10, trail: t.trail, catcher: t.catcher,
+  };
+}
+function buildToolkitScan(snapshots, metadata) {
+  const ready = [...snapshots.values()].filter(snapshot => snapshot.dip);
+  if (ready.length < 50) return { available: false, reason: "Not enough daily history was returned." };
+  const picks = ready.map(snapshot => scoreToolkit(snapshot, metadata.get(snapshot.symbol))).filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
+  return {
+    available: true, experimental: true, scanned: ready.length, long_count: picks.length, candidates: picks.slice(0, 20),
+    method: "Trend toolkit: the Trend Catcher (a 10-bar adaptive average) turns up on one of the last three completed daily bars, the close is above it, and the Smart Trail (a ratcheting trail 2.5 daily ATRs from the best close) is rising. Entry is the next open. The stop is the Smart Trail (between 1 and 3 ATRs under the close), targets 1 and 2 are 1R and 2R, and any trade still open is closed at the close of day 10. Long only.",
+  };
+}
+
 // ---- Contrarian bottom scan: the third scanner (experimental) ----
 // A stretched drop in a stock still above its 200-day average, taken only while the market is under stress. Rules fixed before testing, then
 // gated after seeing the results (research/pattern-backtest/backtest50.mjs and backtest51.mjs, point-in-time S&P 500, net of 0.2% costs):
@@ -1747,7 +1788,7 @@ const LEARNING_RULES = {
   CROWDED: { label: "same sector and direction already ranked higher", test: f => f.crowded === true },
   OLD_SIGNAL: { label: "signal four or more days old", test: f => f.age_days != null && f.age_days >= 4 },
 };
-const LEARNING_STRATEGY_LABELS = { SUPERTREND: "Supertrend", CONTRARIAN: "Contrarian", PATTERN: "Pattern" };
+const LEARNING_STRATEGY_LABELS = { SUPERTREND: "Supertrend", TOOLKIT: "Trend toolkit", CONTRARIAN: "Contrarian", PATTERN: "Pattern" };
 
 // Shadow mode: the last report's EPS surprise (see "EPS surprise of the last report" above).
 const EPS_SURPRISE_BIG_PCT_OF_PRICE = 0.2, EPS_SURPRISE_RECENT_DAYS = 30; // 0.2% of price was about the 80th percentile; 30 calendar days is about 20 sessions
@@ -1961,13 +2002,15 @@ async function decideLearningRule(request, env) {
 }
 
 // ---- Unified ranking: one list for every idea from every scanner ----
-// The scanners (Supertrend, contrarian bottom and pattern) feed one ranked "Top ideas" list, each row tagged with the scanner that found it. Code does the
+// The scanners (Supertrend, trend toolkit, contrarian bottom and pattern) feed one ranked "Top ideas" list, each row tagged with the scanner that found it. Code does the
 // arithmetic (levels, risk, distance, hard filters, a rules score); when an Anthropic key is configured, a Claude model then ranks the
 // survivors and writes the reasoning, and the app takes every price from the scanner's own numbers, never from the model.
 // Backtest evidence per scanner comes from research/pattern-backtest/README.md. n is the number of backtested trades.
 const RANK_EVIDENCE = {
   SUPERTREND: { label: "Supertrend", n: 503, win_rate_pct: 45, avg_win_pct: 11.3, avg_loss_pct: -6.2, ev_pct: 1.61, experimental: false,
     note: "Daily Supertrend flip with the ADX gate, held until a daily close under the Supertrend line (about 34 days on average); no target. About 500 trades over four years in a mostly rising market; the edge was larger in the first half. A wider check on 20 years of S&P 500 history (27,707 daily Supertrend flips, held on the trend line) averaged +1.19% per trade with 41% wins, close to what any stock already in an uptrend earned (+0.83% to +1.03%), and a portfolio run that way earned less than holding the index. Treat the figure above as the upper end, not a floor." },
+  TOOLKIT: { label: "Trend toolkit", n: 6627, win_rate_pct: 37, avg_win_pct: null, avg_loss_pct: null, ev_pct: 0.69, experimental: false,
+    note: "Our own Trend Catcher turning up above a rising Smart Trail (backtest \"Confirmation strong+\", long only), held until a close under the Smart Trail: +0.69% per trade net of costs, 36.5% wins, about +0.5% more than a stock above its 200-day average (t 3.8). The edge was +0.98% in the first half and +0.34% in the second, and nothing positive showed on 5 or 10-day holds. The app shows a stop at the Smart Trail, targets at 1R and 2R and a 10-day limit, which were not backtested as a set." },
   CONTRARIAN: { label: "Contrarian", n: 236, win_rate_pct: 53, avg_win_pct: null, avg_loss_pct: null, ev_pct: 1.16, experimental: true,
     note: "Close under the lower Reversal Zone (20-day average minus 2.5 ATR) with RSI(14) under 30 and RSI(2) under 5, above the 200-day average, while SPY was down 1.5% or more over 5 days; 1.5 ATR stop, 3 ATR target, 10-day limit, net of 0.2% costs, positive in both halves. Only 236 trades, chosen from 40 variants and clustered in a few selloff weeks; without the market gate the same signal earned about +0.5% and in calm markets about +0.3%." },
   PATTERN_LONG: { label: "Pattern", n: 347, win_rate_pct: 55, avg_win_pct: null, avg_loss_pct: null, ev_pct: -0.37, experimental: true,
@@ -2087,7 +2130,7 @@ function rankRulesReason(item) {
   return parts.join(" · ");
 }
 
-function buildRanking({ candidates, contrarianScan, patternScan, snapshots, trend, marketId = "US", filings = new Map(), learnedRules = [], spy = null }) {
+function buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend, marketId = "US", filings = new Map(), learnedRules = [], spy = null }) {
   const marketState = trend?.trend_state || trend?.state || "UNKNOWN";
   const regime = marketId === "US" ? marketRegimeLabel(spy) : null;
   const agrees = (direction, symbol) => { const state = marketStateFor(marketState, symbol, marketId); return state === "UP" ? (direction === "LONG" ? 100 : 25) : state === "DOWN" ? (direction === "SHORT" ? 100 : 25) : 55; };
@@ -2117,6 +2160,18 @@ function buildRanking({ candidates, contrarianScan, patternScan, snapshots, tren
       } : {}),
     });
   }
+  if (toolkitScan?.available) {
+    for (const d of toolkitScan.candidates || []) {
+      raw.push({
+        strategy: "TOOLKIT", evidence_key: "TOOLKIT", symbol: d.symbol, company: d.company, sector: d.sector, direction: "LONG", price: d.price,
+        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, atr: d.atr_14, atr_pct: d.atr_14_pct,
+        volume_ratio: null, age_days: rankDaysOld(d.signal_as_of), scanner_score: d.score, tag: "Toolkit", detail: d.label, signal_at: d.signal_as_of || null, buy_range: buyRange("LONG", d.signal_close, d.atr_14, d.price),
+        exit_rule: "Leave at the stop (the Smart Trail), at target 1 or 2, or at the close of day 10, whichever comes first.",
+        alignment_score: agrees("LONG", d.symbol), alignment_note: `Trend Catcher up above a rising Smart Trail; daily ADX ${d.daily_adx}${d.above_sma200 ? ", above the 200-day average" : ""}; market ${marketState.toLowerCase()}.`,
+        currency_symbol: d.currency_symbol, price_decimals: d.price_decimals,
+      });
+    }
+  }
   if (contrarianScan?.available && contrarianScan.gate?.open) {
     for (const d of contrarianScan.candidates || []) {
       raw.push({
@@ -2142,7 +2197,7 @@ function buildRanking({ candidates, contrarianScan, patternScan, snapshots, tren
     }
   }
   const byListPosition = new Map();
-  for (const strategy of ["SUPERTREND", "CONTRARIAN", "PATTERN"]) raw.filter(r => r.strategy === strategy).sort((a, b) => b.scanner_score - a.scanner_score).forEach((r, i) => byListPosition.set(r, i + 1));
+  for (const strategy of ["SUPERTREND", "TOOLKIT", "CONTRARIAN", "PATTERN"]) raw.filter(r => r.strategy === strategy).sort((a, b) => b.scanner_score - a.scanner_score).forEach((r, i) => byListPosition.set(r, i + 1));
   const items = [], rejected = [], shadow = [];
   for (const r of raw) {
     // A serious filing skips a long idea. For a short idea the same event supports the trade, so it is shown as a note instead.
@@ -2699,16 +2754,17 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   const trends = indexes.map((info, position) => marketTrend(info, indexSnapshots.get(info.symbol), snapshots, position === 0, market.id)).filter(Boolean);
   if (market.id === "US" && trends[0]) { try { trends[0].outlook = marketOutlook(DAILY_OHLC.get("US:SPY"), DAILY_OHLC.get("US:QQQ")); } catch { trends[0].outlook = null; } }
   const allCandidates = [...snapshots.entries()].map(([symbol, snapshot]) => scoreCandidate(snapshot, metadata.get(symbol))).sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
+  const toolkitScan = market.id === "US" ? buildToolkitScan(snapshots, metadata) : null;
   const contrarianScan = market.id === "US" ? buildContrarianScan(snapshots, indexSnapshots.get("SPY"), metadata) : null;
   const patternScan = market.id === "US" ? buildPatternScan(snapshots, metadata) : null;
   const candidates = allCandidates.filter(candidate => candidate.entry_eligible);
   const learnedRules = await loadActiveLearnedRules(env);
-  let ranking = buildRanking({ candidates, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, learnedRules, spy: indexSnapshots.get("SPY") });
+  let ranking = buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, learnedRules, spy: indexSnapshots.get("SPY") });
   if (market.id === "US" && ranking.items.length) {
     // Second pass with the SEC filing flags for the ideas that survived the first one.
     const top = [...new Set(ranking.items.slice(0, 12).map(item => item.symbol))];
     const [filings] = await Promise.all([loadFilingFlags(env, [...new Set(ranking.items.map(item => item.symbol))]), loadLongDaily(top, market)]);
-    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`))) ranking = buildRanking({ candidates, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
+    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`))) ranking = buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
   }
   const lateCandidates = allCandidates.filter(candidate => !candidate.entry_eligible);
   // When each fresh setup was first seen. There is no closing time: a setup leaves the list when its price runs away or the trend fails, not when time runs out.
@@ -2739,6 +2795,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     short_candidates: shortCandidates.slice(0, 20),
     late_candidates: lateCandidates.slice(0, 20),
     recent_setups: recent,
+    toolkit_scan: toolkitScan,
     contrarian_scan: contrarianScan,
     pattern_scan: patternScan,
     ranking,
@@ -3013,6 +3070,20 @@ async function recordScannerPicks(env, payload) {
       featuresById.get(`SUPERTREND:${candidate.symbol}:${candidate.direction}`) ?? null,
     ));
   }
+  // Trend toolkit picks, logged under their own TOOLKIT strategy and graded on their own stop (the Smart Trail), targets or day 10.
+  const toolkit = payload.toolkit_scan;
+  if (toolkit?.available) {
+    for (const pick of toolkit.candidates || []) {
+      if (!pick.symbol || !(pick.signal_close > 0) || !pick.signal_as_of) continue;
+      statements.push(env.DB.prepare(`INSERT OR IGNORE INTO recommendations (id, user_id, symbol, action, direction, generated_at,
+        signal_confirmed_at, entry_price, current_price, stop_price, target_1, target_2, confidence, entry_status, daily_adx,
+        horizon_trading_days, status, strategy, features) VALUES (?, ?, ?, 'IDEA', 'LONG', ?, ?, ?, ?, ?, ?, ?, ?, 'TOOLKIT_CONFIRM', ?, 10, 'PENDING', 'TOOLKIT', ?)`).bind(
+        crypto.randomUUID(), SCANNER_USER_ID, pick.symbol, payload.generated_at, pick.signal_as_of,
+        round(pick.signal_close, 4), round(numeric(pick.price), 4), pick.stop_price, pick.target_1, pick.target_2,
+        round(clamp(numeric(pick.score) / 100, 0, 1), 3), numeric(pick.daily_adx) || 0, featuresById.get(`TOOLKIT:${pick.symbol}:LONG`) ?? null,
+      ));
+    }
+  }
   // Contrarian bottom picks (market gate open only), logged under their own CONTRARIAN strategy and graded on their own stop, targets or day 10.
   const contrarian = payload.contrarian_scan;
   if (contrarian?.available && contrarian.gate?.open) {
@@ -3274,6 +3345,7 @@ function summarizeLessons(rows) {
 
 const TRACK_STRATEGIES = {
   SUPERTREND: "Supertrend scanner",
+  TOOLKIT: "Trend toolkit scan: Trend Catcher turns up above a rising Smart Trail (experimental; logged to test it)",
   CONTRARIAN: "Contrarian bottom scan (market gate open; experimental, logged to test it)",
   PATTERN: "Pattern scan: candlestick breakouts and breakdowns (experimental; logged to test it)",
 };
@@ -4128,7 +4200,7 @@ function monitorShortLevels(row, snapshot) {
   const firstRun = row.stop_level == null;
   let stop = Math.min(positive(persisted), line > price ? line : Infinity, firstRun ? fallbackStop : Infinity);
   if (!Number.isFinite(stop)) stop = fallbackStop;
-  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN") && numeric(row.target_1) > 0;
+  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT") && numeric(row.target_1) > 0;
   const target1 = ownLevels ? numeric(row.target_1) : Math.max(0.01, Math.min(positive(numeric(row.target_1)), buy - TARGET_1_ATR * atr));
   const target2 = ownLevels ? numeric(row.target_2) : Math.max(0.01, Math.min(positive(numeric(row.target_2)), buy - TARGET_2_ATR * atr));
   const events = [];
@@ -4159,7 +4231,7 @@ function monitorLevels(row, snapshot) {
   const firstRun = row.stop_level == null;
   let stop = Math.max(persisted, line > 0 && line < price ? line : 0, firstRun ? fallbackStop : 0);
   stop = Math.max(stop, persisted);
-  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN") && numeric(row.target_1) > 0;   // a pattern or dip buy keeps its idea's own targets
+  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT") && numeric(row.target_1) > 0;   // a pattern or dip buy keeps its idea's own targets
   const target1 = ownLevels ? numeric(row.target_1) : Math.max(numeric(row.target_1), buy + TARGET_1_ATR * atr), target2 = ownLevels ? numeric(row.target_2) : Math.max(numeric(row.target_2), buy + TARGET_2_ATR * atr);
   const events = [];
   if (firstRun) events.push({ kind: "INITIAL", reason: `Protective level set at ${fmt(stop)} (${line > 0 && stop === line ? "the daily Supertrend line" : "two daily ranges under your buy price, because the daily Supertrend line is not available"}). It rises with the trend and you exit if a day closes under it.` });
@@ -4661,7 +4733,7 @@ async function entryExitMode(env, marketId, symbol, boughtAt, snapshot, directio
   if (marketId !== "US") return { mode: null };
   try {
     const since = new Date(Date.parse(`${boughtAt}T00:00:00Z`) - 10 * 86400000).toISOString().slice(0, 10);
-    const row = await env.DB.prepare(`SELECT strategy, stop_price, target_1, target_2, failure_level, entry_price FROM recommendations WHERE symbol = ? AND strategy IN ('DIP', 'PATTERN', 'CONTRARIAN')
+    const row = await env.DB.prepare(`SELECT strategy, stop_price, target_1, target_2, failure_level, entry_price FROM recommendations WHERE symbol = ? AND strategy IN ('DIP', 'PATTERN', 'CONTRARIAN', 'TOOLKIT')
       AND action = 'IDEA' AND direction = ? AND substr(generated_at, 1, 10) >= ? AND substr(generated_at, 1, 10) <= ? ORDER BY generated_at DESC LIMIT 1`).bind(symbol, direction, since, boughtAt).first();
     if (row) return { mode: "LEVELS", strategy: row.strategy, idea: row };
   } catch { /* fall through to the trend check */ }
@@ -4698,7 +4770,7 @@ async function addHolding(request, env) {
   const entry = await entryExitMode(env, marketId, symbol, boughtAt, snapshots.get(symbol), direction);
   // A pattern buy follows the pattern's own stop, targets and failure level (its idea was tested with those), so they are stored with the holding.
   // A dip buy does the same with the dip idea's stop and targets (2 and 1 to 2 daily ranges from the signal close), so the position is judged against what the scanner saw.
-  const own = (entry.strategy === "PATTERN" || entry.strategy === "DIP" || entry.strategy === "CONTRARIAN") && numeric(entry.idea?.stop_price) > 0 && (short ? numeric(entry.idea?.stop_price) > price : numeric(entry.idea?.stop_price) < price) ? entry.idea : null;
+  const own = (entry.strategy === "PATTERN" || entry.strategy === "DIP" || entry.strategy === "CONTRARIAN" || entry.strategy === "TOOLKIT") && numeric(entry.idea?.stop_price) > 0 && (short ? numeric(entry.idea?.stop_price) > price : numeric(entry.idea?.stop_price) < price) ? entry.idea : null;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO holdings (id, user_id, symbol, market, shares, buy_price, bought_at, created_at, exit_mode, idea_strategy, failure_level, stop_level, target_1, target_2, monitor_atr, direction) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, user.id, symbol, marketId, shares, price, boughtAt, new Date().toISOString(), entry.mode, entry.strategy, own && numeric(own.failure_level) > 0 ? own.failure_level : null,

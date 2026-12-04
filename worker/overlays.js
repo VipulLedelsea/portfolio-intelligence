@@ -7,6 +7,7 @@
 //   Reversal Zones the 20-day EMA plus and minus 2.5 ATR; a close outside the band is stretched
 //   Markers        CONFIRM_UP / CONFIRM_DOWN: the Catcher turns while price is on the trail's side;
 //                  BOTTOM / TOP: a close outside a zone with RSI(14) under 30 / over 70
+// `toolkitSignal` turns the newest CONFIRM_UP into a long idea: the Trend toolkit scanner (backtest50.mjs, 'Confirmation strong+').
 // `rows` are completed daily bars, oldest first: { date, open, high, low, close }. Returns the last `show` bars of each line
 // ({ d: "YYYY-MM-DD", v }) and a short state, or null when there are too few bars.
 function signalOverlays(rows, show = 60) {
@@ -57,6 +58,19 @@ function signalOverlays(rows, show = 60) {
     upper: series(ema.map((v, i) => v + ZONE_ATR * atr[i])),
     lower: series(ema.map((v, i) => v - ZONE_ATR * atr[i])),
     markers,
+    last: { close: r2(c[t]), trail: Number.isFinite(trail[t]) ? r2(trail[t]) : null, catcher: r2(kama[t]), atr: r2(atr[t]) },
     state: { trail: dir[t] === 1 ? "UP" : "DOWN", trail_days: flipped + 1, catcher: kama[t] > kama[t - 1] ? "UP" : "DOWN", zone },
   };
+}
+
+// The Trend toolkit scanner's long signal: the Catcher turned up on one of the last `maxAge + 1` completed bars while the close is above it and the
+// Smart Trail is up, and it still is. Returns { as_of, age, close, trail, catcher, atr } or null.
+function toolkitSignal(rows, maxAge = 2) {
+  const o = signalOverlays(rows, maxAge + 3);
+  if (!o || !o.last || !(o.last.trail > 0) || o.state.trail !== "UP" || o.state.catcher !== "UP") return null;
+  const dates = rows.map(r => String(r.date).slice(0, 10));
+  let hit = null;
+  for (const m of o.markers) if (m.kind === "CONFIRM_UP") { const age = dates.length - 1 - dates.indexOf(m.d); if (age >= 0 && age <= maxAge && (hit === null || age < hit)) hit = age; }
+  if (hit === null || !(o.last.close > o.last.catcher) || !(o.last.close > o.last.trail)) return null;
+  return { as_of: dates[dates.length - 1 - hit], age: hit, close: o.last.close, trail: o.last.trail, catcher: o.last.catcher, atr: o.last.atr };
 }

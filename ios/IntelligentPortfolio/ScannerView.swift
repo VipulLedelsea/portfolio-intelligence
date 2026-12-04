@@ -682,18 +682,20 @@ struct StrengthBar: View {
 private func scannerTint(_ strategy: String) -> Color {
     switch strategy {
     case "SUPERTREND": AppTheme.mint
+    case "TOOLKIT": AppTheme.mint
     case "CONTRARIAN": AppTheme.amber
     case "PATTERN": AppTheme.sky
     default: AppTheme.muted
     }
 }
 
-/// Which strategy the idea comes from: the Supertrend trend flip, a contrarian bottom or a candlestick pattern on a breakout.
+/// Which strategy the idea comes from: the Supertrend trend flip, the trend toolkit, a contrarian bottom or a candlestick pattern on a breakout.
 private struct StrategyTag: View {
     let strategy: String
     private var name: String {
         switch strategy.uppercased() {
         case "SUPERTREND": "Supertrend"
+        case "TOOLKIT": "Trend toolkit"
         case "CONTRARIAN": "Contrarian"
         case "PATTERN": "Pattern"
         default: strategy.capitalized
@@ -930,6 +932,7 @@ struct RankedDetailSheet: View {
             }
             .background(AppTheme.background)
             .navigationTitle(idea.symbol)
+            .onAppear { if idea.strategy.uppercased() == "TOOLKIT" { showingOverlays = true } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $logging) {
