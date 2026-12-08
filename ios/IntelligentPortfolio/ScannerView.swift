@@ -692,6 +692,7 @@ private func scannerTint(_ strategy: String) -> Color {
     switch strategy {
     case "SUPERTREND": AppTheme.mint
     case "TOOLKIT": AppTheme.mint
+    case "INTRADAY": AppTheme.sky
     case "CONTRARIAN": AppTheme.amber
     case "PATTERN": AppTheme.sky
     default: AppTheme.muted
@@ -705,6 +706,7 @@ private struct StrategyTag: View {
         switch strategy.uppercased() {
         case "SUPERTREND": "Supertrend"
         case "TOOLKIT": "Trend toolkit"
+        case "INTRADAY": "4H idea, 1H entry"
         case "CONTRARIAN": "Contrarian"
         case "PATTERN": "Pattern"
         default: strategy.capitalized

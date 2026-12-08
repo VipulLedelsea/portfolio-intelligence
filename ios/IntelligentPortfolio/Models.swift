@@ -495,6 +495,7 @@ enum PlainWords {
         switch strategy.uppercased() {
         case let s where s.hasPrefix("SUPERTREND"): long ? "Uptrend that is getting stronger." : "Downtrend that is getting stronger."
         case let s where s.hasPrefix("TOOLKIT"): "The trend line turned up above a rising trailing stop. Our own trend toolkit."
+        case let s where s.hasPrefix("INTRADAY"): long ? "The 4-hour trend turned up; the entry is a buy limit at the 1-hour 20-EMA. Experimental scan." : "The 4-hour trend turned down; the entry is a sell-short limit at the 1-hour 20-EMA. Experimental scan; shorts lost money in testing."
         case let s where s.hasPrefix("CONTRARIAN"): "A stretched drop in a stock still above its 200-day average, bought only while the market is under stress. Experimental scan."
         case let s where s.hasPrefix("PATTERN"): long ? "Broke out upward on a strong day. Experimental scan." : "Broke down on a weak day. Experimental scan."
         default: nil

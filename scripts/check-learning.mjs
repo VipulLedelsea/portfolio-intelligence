@@ -66,7 +66,7 @@ assert.equal(report.graded_real, 48); assert.equal(report.graded_shadow, 25);
 assert.match(report.calibration_note, /Higher scores did better/);
 const chased = report.filters.find(x => x.code === "CHASED");
 assert.equal(chased.n, 25); assert.match(chased.verdict, /filter looks right/);
-assert.equal(report.rules.length, 24, "Six rules for each of four strategies");
+assert.equal(report.rules.length, 30, "Six rules for each of five strategies");
 assert.ok(report.note.includes("Early days"));
 const backwards = buildLearningReport([...Array.from({ length: 12 }, () => row("PATTERN", 3, 30)), ...Array.from({ length: 12 }, () => row("PATTERN", 1, 50)), ...Array.from({ length: 12 }, () => row("PATTERN", -1, 80))]);
 assert.match(backwards.calibration_note, /did NOT reliably do better/);

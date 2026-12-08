@@ -730,6 +730,56 @@ function aggregateEntryBars(hourly, size, market) {
   return out;
 }
 
+// 4-hour idea, 1-hour entry and exit (the "INTRADAY" scanner; research/pattern-backtest/backtest56.mjs, plan A). The idea is a 4-hour Supertrend (10, 3) flip up.
+// The entry is worked out on completed hourly bars: a buy limit at the hourly 20-EMA as it stood when the 4-hour bar closed, valid for the next 8 hourly bars
+// (a fill needs the low to trade 0.03% through the limit, or the bar to open at or under it). The stop is 2 hourly ATRs (14) under the entry, which is
+// 1R; target 1 is +1R and target 2 is +2R. Backtested 2023-12 to 2026-12 on the S&P 500: 2,800 fills from 10,837 flips, 54% reached 1R, about +0.27%
+// per trade after costs and about +0.2% over random stocks given the same order and exit (t 3 to 3.4), but 2024 showed nothing and the best row of 64 was
+// chosen after the fact, so it is logged under its own strategy to be judged live. The short mirror is included below and lost money.
+const INTRADAY_WAIT_BARS = 8, INTRADAY_TRADE_THROUGH = 0.0003, INTRADAY_STOP_ATR = 2;
+// A 4-hour flip DOWN is mirrored: a sell-short limit at the hourly 20-EMA (it fills when price trades 0.03% up through it, or a bar opens at or over it),
+// the stop 2 hourly ATRs ABOVE the entry, targets 1R and 2R below. The short mirror lost money in the same backtest (48.6% wins, about -0.09% per trade after
+// costs; better than random shorts by about +0.1% to +0.3% only because shorts lose in a rising market, and negative in 2024), so it carries that evidence.
+function intradayInputs(hourly, supertrend) {
+  if (!supertrend || !["LONG", "SHORT"].includes(supertrend.direction) || !Array.isArray(hourly) || hourly.length < 40) return null;
+  const direction = supertrend.direction, sign = direction === "SHORT" ? -1 : 1;
+  const confirmed = Date.parse(supertrend.signal_confirmed_at);
+  if (!Number.isFinite(confirmed)) return null;
+  const rows = hourly, n = rows.length;
+  const found = rows.findIndex(bar => Date.parse(bar.date) >= confirmed - 1000);
+  const e0 = found < 0 ? n : found;               // the first hourly bar that starts after the 4-hour bar closed (not yet there if the signal just closed)
+  if (e0 < 21 || Date.parse(rows[e0 - 1].date) >= confirmed) return null;
+  const k = 2 / 21; let ema = rows[0].close; const emas = [ema];
+  for (let i = 1; i < n; i++) { ema = rows[i].close * k + ema * (1 - k); emas.push(ema); }
+  const atrAt = index => { if (index < 14) return 0; let sum = 0; for (let i = index - 13; i <= index; i++) { const prev = rows[i - 1].close; sum += Math.max(rows[i].high - rows[i].low, Math.abs(rows[i].high - prev), Math.abs(rows[i].low - prev)); } return sum / 14; };
+  const limit = emas[e0 - 1];
+  if (!(limit > 0)) return null;
+  const waited = n - e0;
+  let fillIndex = -1, entry = limit;
+  for (let i = e0; i < Math.min(n, e0 + INTRADAY_WAIT_BARS); i++) {
+    if (sign === 1 ? rows[i].open <= limit : rows[i].open >= limit) { fillIndex = i; entry = rows[i].open; break; }
+    if (sign === 1 ? rows[i].low <= limit * (1 - INTRADAY_TRADE_THROUGH) : rows[i].high >= limit * (1 + INTRADAY_TRADE_THROUGH)) { fillIndex = i; entry = limit; break; }
+  }
+  if (fillIndex < 0 && waited >= INTRADAY_WAIT_BARS) return null;   // the order expired unfilled
+  const atr = atrAt(fillIndex >= 0 ? fillIndex - 1 : n - 1);
+  if (!(atr > 0) || !(entry > 0)) return null;
+  const risk = INTRADAY_STOP_ATR * atr;
+  if (risk / entry > 0.2) return null;
+  const stop = entry - sign * risk, target1 = entry + sign * risk, target2 = entry + sign * 2 * risk;
+  const stopped = bar => sign === 1 ? bar.low <= stop : bar.high >= stop, reached = bar => sign === 1 ? bar.high >= target1 : bar.low <= target1;
+  if (fillIndex >= 0) {
+    // Already in the trade: it is over once a later hourly bar reaches the stop or target 1. On the fill bar only the stop counts (the order of events inside a bar is unknown).
+    if (stopped(rows[fillIndex])) return null;
+    for (let i = fillIndex + 1; i < n; i++) if (stopped(rows[i]) || reached(rows[i])) return null;
+  }
+  return {
+    direction, status: fillIndex >= 0 ? "FILLED" : "WAITING",
+    limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4),
+    signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : INTRADAY_WAIT_BARS - waited,
+    fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, last_hourly_at: rows[n - 1].date,
+  };
+}
+
 // Inputs for the pattern scan, from completed daily bars only: the latest close, its 5- and 200-day averages, RSI(2) and the
 // 3-day change. Needs 201 bars, so it is null where fewer daily bars exist.
 function rsiWilder(closes, period) {
@@ -875,7 +925,8 @@ function referenceLines(refs) {
 
 function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARKETS.US) {
   const daily = normalizeBars(dailyItem, "day", market);
-  const signal = aggregateEntryBars(normalizeBars(signalItem, "hour", market), 4, market);
+  const hourlyBars = normalizeBars(signalItem, "hour", market);
+  const signal = aggregateEntryBars(hourlyBars, 4, market);
   if (daily.length < 35) throw new Error(`Insufficient daily history for ${symbol}`);
   if (signal.length < 22) throw new Error(`Insufficient confirmed 4-hour history for ${symbol}`);
   // Kept beside the snapshot, not on it, so the year of bars never reaches storage or an API response.
@@ -932,6 +983,7 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
     data_source: market.provider === "robinhood" ? "Robinhood" : "Market data provider",
     data_source_detail: market.provider === "robinhood" ? "Robinhood confirmed daily trend with regular-hours 4-hour entry candles; only completed bars are used" : `${market.label} confirmed daily trend with 4-hour entry candles from the market-data provider; only completed bars are used`,
     supertrend,
+    intraday: market.id === "US" ? intradayInputs(hourlyBars, supertrend) : null,
     daily_supertrend: dailySupertrend,
     daily_adx: dailyAdx,
     data_complete: true,
@@ -1544,6 +1596,42 @@ function buildToolkitScan(snapshots, metadata) {
   };
 }
 
+// ---- 4-hour idea, 1-hour entry scan: the fifth scanner (experimental) ----
+// A 4-hour Supertrend flip up is the idea; snapshot.intraday (intradayInputs) holds the hourly entry and exit levels. WAITING means the buy limit has not
+// filled yet (it is valid for 8 hourly bars); FILLED means it has and the trade is still open (the stop and target 1 not yet reached).
+function scoreIntraday(snapshot, metadata = {}) {
+  const t = snapshot.intraday;
+  if (!t || !(t.entry > 0) || !(snapshot.price > 0)) return null;
+  const short = t.direction === "SHORT";
+  if (short ? snapshot.price >= t.stop || snapshot.price <= t.target_1 : snapshot.price <= t.stop || snapshot.price >= t.target_1) return null;
+  const adx = numeric(snapshot.daily_adx?.value) || 0, dailyAligned = snapshot.daily_supertrend?.direction === t.direction, adxOk = adx >= 20 && Boolean(snapshot.daily_adx?.rising);
+  const score = round(clamp(58 + (dailyAligned ? 5 : 0) + (adxOk ? 5 : 0) + (t.status === "WAITING" ? 2 : 0), 0, 100), 1);
+  const order = short ? "sell-short limit" : "buy limit", turned = short ? "down" : "up";
+  const label = t.status === "WAITING"
+    ? `4-hour Supertrend turned ${turned}; ${order} at the 1-hour 20-EMA, ${t.bars_left} hourly bar${t.bars_left === 1 ? "" : "s"} left`
+    : `4-hour Supertrend turned ${turned}; the 1-hour 20-EMA limit filled and the trade is open`;
+  return {
+    symbol: snapshot.symbol, company: metadata.company || snapshot.symbol, sector: metadata.sector || "Unknown", direction: t.direction,
+    currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
+    price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_left: t.bars_left,
+    daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
+    atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
+    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, horizon_trading_days: 10,
+  };
+}
+function buildIntradayScan(snapshots, metadata) {
+  const ready = [...snapshots.values()].filter(snapshot => snapshot.history && snapshot.price > 0);
+  if (ready.length < 50) return { available: false, reason: "Not enough hourly history was returned." };
+  const picks = ready.map(snapshot => scoreIntraday(snapshot, metadata.get(snapshot.symbol))).filter(Boolean)
+    .sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
+  return {
+    available: true, experimental: true, scanned: ready.length, long_count: picks.filter(pick => pick.direction === "LONG").length, short_count: picks.filter(pick => pick.direction === "SHORT").length,
+    waiting_count: picks.filter(pick => pick.status === "WAITING").length, filled_count: picks.filter(pick => pick.status === "FILLED").length,
+    candidates: picks.slice(0, 20),
+    method: "4-hour idea, 1-hour entry and exit: the 4-hour Supertrend (10, 3) turns up. Entry is a buy limit at the 1-hour 20-EMA as it stood when that 4-hour bar closed, valid for the next 8 completed hourly bars (it fills when price trades 0.03% through it). The stop is 2 hourly ATRs (14) under the entry, which is 1R; target 1 is +1R and target 2 is +2R; the idea closes by day 10. In a backtest of 2,800 fills over three years about 54% reached 1R and the average was about +0.27% per trade after costs, but one of the three years showed nothing, so it is logged under its own strategy to be judged live. The mirror (the 4-hour Supertrend turns down, a sell-short limit at the 1-hour 20-EMA, stop above) is included; it lost money in the same backtest, so shorts rank low.",
+  };
+}
+
 // ---- Contrarian bottom scan: the third scanner (experimental) ----
 // A stretched drop in a stock still above its 200-day average, taken only while the market is under stress. Rules fixed before testing, then
 // gated after seeing the results (research/pattern-backtest/backtest50.mjs and backtest51.mjs, point-in-time S&P 500, net of 0.2% costs):
@@ -1789,7 +1877,7 @@ const LEARNING_RULES = {
   CROWDED: { label: "same sector and direction already ranked higher", test: f => f.crowded === true },
   OLD_SIGNAL: { label: "signal four or more days old", test: f => f.age_days != null && f.age_days >= 4 },
 };
-const LEARNING_STRATEGY_LABELS = { SUPERTREND: "Supertrend", TOOLKIT: "Trend toolkit", CONTRARIAN: "Contrarian", PATTERN: "Pattern" };
+const LEARNING_STRATEGY_LABELS = { SUPERTREND: "Supertrend", TOOLKIT: "Trend toolkit", INTRADAY: "4H idea, 1H entry", CONTRARIAN: "Contrarian", PATTERN: "Pattern" };
 
 // Shadow mode: the last report's EPS surprise (see "EPS surprise of the last report" above).
 const EPS_SURPRISE_BIG_PCT_OF_PRICE = 0.2, EPS_SURPRISE_RECENT_DAYS = 30; // 0.2% of price was about the 80th percentile; 30 calendar days is about 20 sessions
@@ -2012,6 +2100,10 @@ const RANK_EVIDENCE = {
     note: "Daily Supertrend flip with the ADX gate, held until a daily close under the Supertrend line (about 34 days on average); no target. About 500 trades over four years in a mostly rising market; the edge was larger in the first half. A wider check on 20 years of S&P 500 history (27,707 daily Supertrend flips, held on the trend line) averaged +1.19% per trade with 41% wins, close to what any stock already in an uptrend earned (+0.83% to +1.03%), and a portfolio run that way earned less than holding the index. Treat the figure above as the upper end, not a floor." },
   TOOLKIT: { label: "Trend toolkit", n: 6627, win_rate_pct: 37, avg_win_pct: null, avg_loss_pct: null, ev_pct: 0.69, experimental: false,
     note: "Our own Trend Catcher turning up above a rising Smart Trail (backtest \"Confirmation strong+\", long only), held until a close under the Smart Trail: +0.69% per trade net of costs, 36.5% wins, about +0.5% more than a stock above its 200-day average (t 3.8). The edge was +0.98% in the first half and +0.34% in the second, and nothing positive showed on 5 or 10-day holds. The app shows a stop at the Smart Trail, targets at 1R and 2R and a 10-day limit, which were not backtested as a set." },
+  INTRADAY: { label: "4H idea, 1H entry", n: 2800, win_rate_pct: 54, avg_win_pct: null, avg_loss_pct: null, ev_pct: 0.27, experimental: true,
+    note: "A 4-hour Supertrend flip up, then a buy limit at the 1-hour 20-EMA (valid 8 hourly bars), stop 2 hourly ATRs under the entry, all out at +1R: 2,800 fills from 10,837 flips, 54% wins, +0.27% per trade after 0.02% costs per side (+0.21% at 0.05%), about +0.2% over random stocks given the same order and exit (t 3.0 to 3.4). Nothing in 2024 (about 0), +0.3% in 2025 and +0.3% to +0.5% in 2026. The best of 64 rows tested, so some of it is probably selection; the app shows 1R and 2R targets and a 10-day limit, and only the 1R exit was the tested best." },
+  INTRADAY_SHORT: { label: "4H idea, 1H entry (short)", n: 2904, win_rate_pct: 49, avg_win_pct: null, avg_loss_pct: null, ev_pct: -0.09, experimental: true,
+    note: "The mirror: a 4-hour Supertrend flip down, a sell-short limit at the 1-hour 20-EMA (valid 8 hourly bars), stop 2 hourly ATRs above the entry, all out at -1R: 2,904 fills, 48.6% wins, -0.09% per trade after 0.02% costs per side (-0.15% at 0.05%). It beat random shorts by +0.1% to +0.3% (t 1.0 to 2.6) only because shorts lose in a rising market; 2024 was negative, 2025 and 2026 positive against random. It lost money in absolute terms, so it is ranked low and capped." },
   CONTRARIAN: { label: "Contrarian", n: 236, win_rate_pct: 53, avg_win_pct: null, avg_loss_pct: null, ev_pct: 1.16, experimental: true,
     note: "Close under the lower Reversal Zone (20-day average minus 2.5 ATR) with RSI(14) under 30 and RSI(2) under 5, above the 200-day average, while SPY was down 1.5% or more over 5 days; 1.5 ATR stop, 3 ATR target, 10-day limit, net of 0.2% costs, positive in both halves. Only 236 trades, chosen from 40 variants and clustered in a few selloff weeks; without the market gate the same signal earned about +0.5% and in calm markets about +0.3%." },
   PATTERN_LONG: { label: "Pattern", n: 347, win_rate_pct: 55, avg_win_pct: null, avg_loss_pct: null, ev_pct: -0.37, experimental: true,
@@ -2069,7 +2161,7 @@ function rankFilterCode(reason) {
 function rankHardFilter(item) {
   if (item.stop_hit) return "The stop is already hit.";
   if (item.stop_pct !== null && item.stop_pct > RANK_MAX_STOP_PCT) return `The stop is ${item.stop_pct}% from entry, wider than the ${RANK_MAX_STOP_PCT}% limit.`;
-  if (item.strategy !== "SUPERTREND" && item.from_entry_atr !== null && item.from_entry_atr > RANK_MAX_CHASE_ATR) return `Price has already run ${item.from_entry_atr} ATR past the signal close (limit ${RANK_MAX_CHASE_ATR}).`;
+  if (item.strategy !== "SUPERTREND" && item.strategy !== "INTRADAY" && item.from_entry_atr !== null && item.from_entry_atr > RANK_MAX_CHASE_ATR) return `Price has already run ${item.from_entry_atr} ATR past the signal close (limit ${RANK_MAX_CHASE_ATR}).`;
   if (item.age_days !== null && item.age_days > RANK_STALE_DAYS && item.strategy !== "SUPERTREND") return `The signal is ${item.age_days} days old.`;
   const f = item.filing;
   if (f?.severe?.length) return `SEC filing red flag: ${f.severe[0]}.`;
@@ -2131,7 +2223,7 @@ function rankRulesReason(item) {
   return parts.join(" · ");
 }
 
-function buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend, marketId = "US", filings = new Map(), learnedRules = [], spy = null }) {
+function buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend, marketId = "US", filings = new Map(), learnedRules = [], spy = null }) {
   const marketState = trend?.trend_state || trend?.state || "UNKNOWN";
   const regime = marketId === "US" ? marketRegimeLabel(spy) : null;
   const agrees = (direction, symbol) => { const state = marketStateFor(marketState, symbol, marketId); return state === "UP" ? (direction === "LONG" ? 100 : 25) : state === "DOWN" ? (direction === "SHORT" ? 100 : 25) : 55; };
@@ -2173,6 +2265,23 @@ function buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, sn
       });
     }
   }
+  if (intradayScan?.available) {
+    for (const d of intradayScan.candidates || []) {
+      const dir = d.direction === "SHORT" ? "SHORT" : "LONG", order = dir === "SHORT" ? "sell-short limit" : "buy limit";
+      raw.push({
+        strategy: "INTRADAY", evidence_key: dir === "SHORT" ? "INTRADAY_SHORT" : "INTRADAY", symbol: d.symbol, company: d.company, sector: d.sector, direction: dir, price: d.price,
+        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, atr: d.atr_14, atr_pct: d.atr_14_pct,
+        volume_ratio: null, age_days: rankDaysOld(d.signal_as_of), scanner_score: d.score, tag: "4H/1H", detail: d.label, signal_at: d.signal_as_of || null,
+        buy_range: buyRange(dir, d.signal_close, d.atr_14, d.price),
+        exit_rule: d.status === "WAITING"
+          ? `Place a ${order} at ${d.limit_price}; it lasts 8 hourly bars from the 4-hour signal. If it fills, leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10. If it does not fill in time, skip it.`
+          : `The limit filled. Leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10.`,
+        alignment_score: Math.round((agrees(dir, d.symbol) + (d.daily_aligned && d.daily_adx >= 20 ? 100 : 40)) / 2),
+        alignment_note: `4-hour Supertrend ${dir === "SHORT" ? "down" : "up"}; daily Supertrend ${d.daily_aligned ? "agrees" : "does not agree"}, daily ADX ${d.daily_adx}; market ${marketState.toLowerCase()}.`,
+        currency_symbol: d.currency_symbol, price_decimals: d.price_decimals,
+      });
+    }
+  }
   if (contrarianScan?.available && contrarianScan.gate?.open) {
     for (const d of contrarianScan.candidates || []) {
       raw.push({
@@ -2198,7 +2307,7 @@ function buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, sn
     }
   }
   const byListPosition = new Map();
-  for (const strategy of ["SUPERTREND", "TOOLKIT", "CONTRARIAN", "PATTERN"]) raw.filter(r => r.strategy === strategy).sort((a, b) => b.scanner_score - a.scanner_score).forEach((r, i) => byListPosition.set(r, i + 1));
+  for (const strategy of ["SUPERTREND", "TOOLKIT", "INTRADAY", "CONTRARIAN", "PATTERN"]) raw.filter(r => r.strategy === strategy).sort((a, b) => b.scanner_score - a.scanner_score).forEach((r, i) => byListPosition.set(r, i + 1));
   const items = [], rejected = [], shadow = [];
   for (const r of raw) {
     // A serious filing skips a long idea. For a short idea the same event supports the trade, so it is shown as a note instead.
@@ -2798,16 +2907,17 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   if (market.id === "US" && trends[0]) { try { trends[0].outlook = marketOutlook(DAILY_OHLC.get("US:SPY"), DAILY_OHLC.get("US:QQQ")); } catch { trends[0].outlook = null; } }
   const allCandidates = [...snapshots.entries()].map(([symbol, snapshot]) => scoreCandidate(snapshot, metadata.get(symbol))).sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
   const toolkitScan = market.id === "US" ? buildToolkitScan(snapshots, metadata) : null;
+  const intradayScan = market.id === "US" ? buildIntradayScan(snapshots, metadata) : null;
   const contrarianScan = market.id === "US" ? buildContrarianScan(snapshots, indexSnapshots.get("SPY"), metadata) : null;
   const patternScan = market.id === "US" ? buildPatternScan(snapshots, metadata) : null;
   const candidates = allCandidates.filter(candidate => candidate.entry_eligible);
   const learnedRules = await loadActiveLearnedRules(env);
-  let ranking = buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, learnedRules, spy: indexSnapshots.get("SPY") });
+  let ranking = buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, learnedRules, spy: indexSnapshots.get("SPY") });
   if (market.id === "US" && ranking.items.length) {
     // Second pass with the SEC filing flags for the ideas that survived the first one.
     const top = [...new Set(ranking.items.slice(0, 12).map(item => item.symbol))];
     const [filings] = await Promise.all([loadFilingFlags(env, [...new Set(ranking.items.map(item => item.symbol))]), loadLongDaily(top, market)]);
-    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`))) ranking = buildRanking({ candidates, toolkitScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
+    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`))) ranking = buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
   }
   const lateCandidates = allCandidates.filter(candidate => !candidate.entry_eligible);
   // When each fresh setup was first seen. There is no closing time: a setup leaves the list when its price runs away or the trend fails, not when time runs out.
@@ -2839,6 +2949,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     late_candidates: lateCandidates.slice(0, 20),
     recent_setups: recent,
     toolkit_scan: toolkitScan,
+    intraday_scan: intradayScan,
     contrarian_scan: contrarianScan,
     pattern_scan: patternScan,
     ranking,
@@ -3127,6 +3238,22 @@ async function recordScannerPicks(env, payload) {
       ));
     }
   }
+  // 4-hour idea, 1-hour entry picks, logged under their own INTRADAY strategy once the limit has filled (an unfilled limit is not a trade). The entry is the fill,
+  // graded on the 1-hour stop and targets or day 10. The signal time carries a suffix so it never collides with the Supertrend pick for the same 4-hour signal.
+  const intraday = payload.intraday_scan;
+  if (intraday?.available) {
+    for (const pick of intraday.candidates || []) {
+      if (pick.status !== "FILLED" || !pick.symbol || !(pick.signal_close > 0) || !pick.signal_as_of) continue;
+      const dir = pick.direction === "SHORT" ? "SHORT" : "LONG";
+      statements.push(env.DB.prepare(`INSERT OR IGNORE INTO recommendations (id, user_id, symbol, action, direction, generated_at,
+        signal_confirmed_at, entry_price, current_price, stop_price, target_1, target_2, confidence, entry_status, daily_adx,
+        horizon_trading_days, status, strategy, features) VALUES (?, ?, ?, 'IDEA', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'INTRADAY_FILLED', ?, 10, 'PENDING', 'INTRADAY', ?)`).bind(
+        crypto.randomUUID(), SCANNER_USER_ID, pick.symbol, dir, payload.generated_at, `${pick.signal_as_of}|1H`,
+        round(pick.signal_close, 4), round(pick.signal_close, 4), pick.stop_price, pick.target_1, pick.target_2,
+        round(clamp(numeric(pick.score) / 100, 0, 1), 3), numeric(pick.daily_adx) || 0, featuresById.get(`INTRADAY:${pick.symbol}:${dir}`) ?? null,
+      ));
+    }
+  }
   // Contrarian bottom picks (market gate open only), logged under their own CONTRARIAN strategy and graded on their own stop, targets or day 10.
   const contrarian = payload.contrarian_scan;
   if (contrarian?.available && contrarian.gate?.open) {
@@ -3389,6 +3516,7 @@ function summarizeLessons(rows) {
 const TRACK_STRATEGIES = {
   SUPERTREND: "Supertrend scanner",
   TOOLKIT: "Trend toolkit scan: Trend Catcher turns up above a rising Smart Trail (experimental; logged to test it)",
+  INTRADAY: "4-hour idea, 1-hour entry scan: 4H Supertrend turns up, buy limit at the 1-hour 20-EMA, stop 2 hourly ATRs, 1R and 2R targets (long and short; experimental; logged when the limit fills)",
   CONTRARIAN: "Contrarian bottom scan (market gate open; experimental, logged to test it)",
   PATTERN: "Pattern scan: candlestick breakouts and breakdowns (experimental; logged to test it)",
 };
@@ -4243,7 +4371,7 @@ function monitorShortLevels(row, snapshot) {
   const firstRun = row.stop_level == null;
   let stop = Math.min(positive(persisted), line > price ? line : Infinity, firstRun ? fallbackStop : Infinity);
   if (!Number.isFinite(stop)) stop = fallbackStop;
-  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT") && numeric(row.target_1) > 0;
+  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT" || row.idea_strategy === "INTRADAY") && numeric(row.target_1) > 0;
   const target1 = ownLevels ? numeric(row.target_1) : Math.max(0.01, Math.min(positive(numeric(row.target_1)), buy - TARGET_1_ATR * atr));
   const target2 = ownLevels ? numeric(row.target_2) : Math.max(0.01, Math.min(positive(numeric(row.target_2)), buy - TARGET_2_ATR * atr));
   const events = [];
@@ -4274,7 +4402,7 @@ function monitorLevels(row, snapshot) {
   const firstRun = row.stop_level == null;
   let stop = Math.max(persisted, line > 0 && line < price ? line : 0, firstRun ? fallbackStop : 0);
   stop = Math.max(stop, persisted);
-  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT") && numeric(row.target_1) > 0;   // a pattern or dip buy keeps its idea's own targets
+  const ownLevels = (row.idea_strategy === "PATTERN" || row.idea_strategy === "DIP" || row.idea_strategy === "CONTRARIAN" || row.idea_strategy === "TOOLKIT" || row.idea_strategy === "INTRADAY") && numeric(row.target_1) > 0;   // a pattern or dip buy keeps its idea's own targets
   const target1 = ownLevels ? numeric(row.target_1) : Math.max(numeric(row.target_1), buy + TARGET_1_ATR * atr), target2 = ownLevels ? numeric(row.target_2) : Math.max(numeric(row.target_2), buy + TARGET_2_ATR * atr);
   const events = [];
   if (firstRun) events.push({ kind: "INITIAL", reason: `Protective level set at ${fmt(stop)} (${line > 0 && stop === line ? "the daily Supertrend line" : "two daily ranges under your buy price, because the daily Supertrend line is not available"}). It rises with the trend and you exit if a day closes under it.` });
@@ -4776,7 +4904,7 @@ async function entryExitMode(env, marketId, symbol, boughtAt, snapshot, directio
   if (marketId !== "US") return { mode: null };
   try {
     const since = new Date(Date.parse(`${boughtAt}T00:00:00Z`) - 10 * 86400000).toISOString().slice(0, 10);
-    const row = await env.DB.prepare(`SELECT strategy, stop_price, target_1, target_2, failure_level, entry_price FROM recommendations WHERE symbol = ? AND strategy IN ('DIP', 'PATTERN', 'CONTRARIAN', 'TOOLKIT')
+    const row = await env.DB.prepare(`SELECT strategy, stop_price, target_1, target_2, failure_level, entry_price FROM recommendations WHERE symbol = ? AND strategy IN ('DIP', 'PATTERN', 'CONTRARIAN', 'TOOLKIT', 'INTRADAY')
       AND action = 'IDEA' AND direction = ? AND substr(generated_at, 1, 10) >= ? AND substr(generated_at, 1, 10) <= ? ORDER BY generated_at DESC LIMIT 1`).bind(symbol, direction, since, boughtAt).first();
     if (row) return { mode: "LEVELS", strategy: row.strategy, idea: row };
   } catch { /* fall through to the trend check */ }
@@ -4813,7 +4941,7 @@ async function addHolding(request, env) {
   const entry = await entryExitMode(env, marketId, symbol, boughtAt, snapshots.get(symbol), direction);
   // A pattern buy follows the pattern's own stop, targets and failure level (its idea was tested with those), so they are stored with the holding.
   // A dip buy does the same with the dip idea's stop and targets (2 and 1 to 2 daily ranges from the signal close), so the position is judged against what the scanner saw.
-  const own = (entry.strategy === "PATTERN" || entry.strategy === "DIP" || entry.strategy === "CONTRARIAN" || entry.strategy === "TOOLKIT") && numeric(entry.idea?.stop_price) > 0 && (short ? numeric(entry.idea?.stop_price) > price : numeric(entry.idea?.stop_price) < price) ? entry.idea : null;
+  const own = (entry.strategy === "PATTERN" || entry.strategy === "DIP" || entry.strategy === "CONTRARIAN" || entry.strategy === "TOOLKIT" || entry.strategy === "INTRADAY") && numeric(entry.idea?.stop_price) > 0 && (short ? numeric(entry.idea?.stop_price) > price : numeric(entry.idea?.stop_price) < price) ? entry.idea : null;
   await env.DB.batch([
     env.DB.prepare("INSERT INTO holdings (id, user_id, symbol, market, shares, buy_price, bought_at, created_at, exit_mode, idea_strategy, failure_level, stop_level, target_1, target_2, monitor_atr, direction) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, user.id, symbol, marketId, shares, price, boughtAt, new Date().toISOString(), entry.mode, entry.strategy, own && numeric(own.failure_level) > 0 ? own.failure_level : null,
