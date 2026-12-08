@@ -622,3 +622,41 @@ Same rules and setup as backtest50, now splitting the Contrarian bottom by marke
 - With SPY down 1.5% or more over 5 days: +0.9% to +1.05% per trade at 10 days, but about 0 in the first half and +1.5% to +1.9% in the second, so it rides a few selloff periods.
 - Most consistent cell: strong+ (RSI2 under 5) above the 200-day average with the gate open, 1.5 ATR stop and 3 ATR target within 10 days: +1.16% per trade, 53% wins, 236 trades, positive in both halves (+1.48%, +0.87%), t 3.3. Chosen after seeing 40 cells, so treat as unproven.
 - Shipped as an experimental scanner (CONTRARIAN, logged under its own strategy for live results) together with information-only chart overlays (worker/overlays.js: Smart Trail, Trend Catcher, Reversal Zones). The overlays are context only; backtest50 found no edge from them.
+
+## Support / resistance bounce (backtest52.mjs, 2026-12-07)
+
+Swing-pivot levels (5 bars each side, known 5 bars later), last 120 bars. Long: a bar tests support and closes back above it on an up bar. Short: the mirror at resistance. Same S&P 500 point-in-time setup, next-open entry, 0.1% cost per side. Filters: 200-day side, Supertrend, Smart Trail, 2+ touches. 56 cells, each compared with a same-exit, same-trend-side control.
+
+- **Long bounce: no edge.** Hold 5 days -0.06% (control -0.05%). Best cells are +0.1% to +0.3% per trade, only about +0.1% over the control, t about 2 (chance level for 56 cells), and the first half is better than the second. About 50% wins.
+- **Short rejection: loses money** (-0.5% to -0.6% per trade, 34% to 39% wins). It only looks "better than control" because shorts lose against the rising market.
+- **Trend filters and 2+ touches** changed almost nothing. Cells with t above 3, both halves positive and above the control: 0.
+- Conclusion: a plain support/resistance bounce is not a scanner. Nothing is added to the app. It could still be used as context on a chart (nearest level), like the overlays, but not as a reason to take a trade.
+
+## Confluence on the Supertrend entry (backtest53.mjs, 2026-12-07)
+
+Base: Supertrend flip with the ADX gate, exit under the Supertrend line, 476 trades (44.5% wins, +2.15% per trade, 40 days). Ten other signals checked on the flip day, each alone and by how many agree.
+
+- **Trail up and Catcher up are true on every flip** (476 of 476), so they are the same information as Supertrend, not a second opinion.
+- **More signals agreeing did not help:** 6-7 agree +2.62%, 8-10 agree +1.96%, all four overlay factors +1.25% (39.7% wins). The best overlay bucket was 3 of 4 (+3.41%), which is noise, not a rule.
+- **Nothing passed t > 2** across 10 single factors. Closest: ADX >= 25 (+4.34% vs +0.85%, t 2.0, positive in both halves), which only says stronger trends win more.
+- **Worse with a nearby support level** (+1.29% vs +3.01%, t -1.2), the opposite of the bounce idea.
+- **Hint, not a finding:** flips taken while SPY was below its 200-day average earned +9.05% (55% wins) but only 47 trades, t -2.4 for the SPY-up group; one of ten cells.
+- Conclusion: stacking overlay and level signals on top of Supertrend does not raise the win rate or the average. Nothing is added to the app.
+
+## Acting on a Supertrend flip before the close (backtest54.mjs, 2026-12-07)
+
+Hourly bars (Dec 2023 to Nov 2026, about 3 years, 333k stock-days). A provisional daily bar at 1:30pm or 3:30pm New York is run through the same Supertrend(10,3) step; if it flips up (ADX gate from the previous day) we enter at that price. Exit: a daily close under the Supertrend line. Baseline is the app's way: confirmed close, enter next open (336 trades, 43% wins, +2.14%).
+
+- **Acting early loses.** Every alert entered at the checkpoint price: 1:30pm -1.95% per trade (28% wins), 3:30pm -1.40% (32% wins). 25% to 30% of intraday flips are gone by the close, and those lose about -6% each (a day or two held).
+- **Even the ones that confirm are weak:** entering at 3:30pm earned +0.27%, at the next open +0.17%, against +2.14% for all confirmed flips.
+- **Why:** flips already showing at 3:30pm earned +0.18% (181 trades). Flips that only happened in the last half hour, a strong close, earned +4.43% with 50% wins (155 trades), positive in both halves (+3.03%, +6.91%). One split chosen after the fact, so treat as a hint. It fits the entry-timing evidence: the setups that win are the ones still strong at the close.
+- Conclusion: for Supertrend, do not alert before the daily close. Alert right after the close (flip confirmed), and test a "strong close" filter live before using it to rank.
+
+## Follow-through trigger price on a Supertrend flip (backtest55.mjs, 2026-12-07)
+
+Daily flip + ADX gate (476 flips). Instead of the next open, a buy-stop at a trigger for up to 5 sessions (cancelled if the trend flips back), same exit.
+
+- **Waiting for a breakout level made entries worse.** Flip-day high: filled 78%, +1.09% per trade vs +1.92% for the same flips bought at the next open (second half -0.40% vs +0.63%). Flip close + 0.5 ATR: +1.13% vs +2.21%. Flip close + 1 ATR: filled 54%, +0.87% vs +3.16%. Flip close + 0.25 ATR: +1.01% vs +1.59%.
+- **The flips a trigger never filled were weaker** (flip-day high: 30% wins, -1.11% per trade), but not weak enough to pay for buying higher.
+- **As an exit warning it also lost:** leaving at the close of session 5 when the flip-day high was never beaten cut the average from +2.15% to +1.66% (win rate 44.5% to 40.1%).
+- Conclusion: no price level "confirms" a flip. Buy the confirmed flip at the next open, as the app does. No trigger price or follow-through level is added to ideas. New flips already enter the ranked list on the next 15-minute scan (rules ranking); the AI shortlist re-ranks a changed list within about an hour.

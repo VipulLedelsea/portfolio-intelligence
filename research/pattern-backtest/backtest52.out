@@ -1,0 +1,75 @@
+
+=== EXIT: Hold 5 days ===
+control long above 200d  n=56623 win 49.7% avg -0.05%
+control short below 200d n=38528 win 44.8% avg -0.48%
+Support bounce (long)          [none                ] n=24469 win  49.9% avg  -0.06% (vs ctl  -0.00, t  -0.1) | half1   0.01% n11511  half2  -0.11% n12958
+Support bounce (long)          [trend side (200d)   ] n=12529 win  49.8% avg  -0.08% (vs ctl  -0.02, t  -0.5) | half1  -0.03% n6088  half2  -0.12% n6441
+Support bounce (long)          [Supertrend with it  ] n= 9693 win  50.4% avg  -0.00% (vs ctl   0.05, t   1.1) | half1  -0.05% n4841  half2   0.05% n4852
+Support bounce (long)          [200d + Supertrend   ] n= 6003 win  49.8% avg  -0.03% (vs ctl   0.02, t   0.4) | half1  -0.06% n3078  half2  -0.01% n2925
+Support bounce (long)          [200d + Smart Trail  ] n= 5908 win  50.1% avg  -0.08% (vs ctl  -0.02, t  -0.4) | half1  -0.10% n2948  half2  -0.06% n2960
+Support bounce (long)          [2+ touches          ] n=11706 win  49.2% avg  -0.07% (vs ctl  -0.01, t  -0.3) | half1   0.04% n5266  half2  -0.16% n6440
+Support bounce (long)          [2+ touches + 200d   ] n= 5610 win  49.7% avg  -0.05% (vs ctl   0.00, t   0.0) | half1   0.08% n2578  half2  -0.16% n3032
+Resistance rejection (short)   [none                ] n=26795 win  45.3% avg  -0.38% (vs ctl   0.09, t   2.7) | half1  -0.41% n13411  half2  -0.36% n13384
+Resistance rejection (short)   [trend side (200d)   ] n= 9393 win  44.8% avg  -0.47% (vs ctl   0.00, t   0.1) | half1  -0.46% n4467  half2  -0.48% n4926
+Resistance rejection (short)   [Supertrend with it  ] n=11390 win  44.5% avg  -0.47% (vs ctl   0.01, t   0.1) | half1  -0.47% n5467  half2  -0.47% n5923
+Resistance rejection (short)   [200d + Supertrend   ] n= 5307 win  44.8% avg  -0.52% (vs ctl  -0.04, t  -0.6) | half1  -0.50% n2501  half2  -0.53% n2806
+Resistance rejection (short)   [200d + Smart Trail  ] n= 4788 win  45.9% avg  -0.43% (vs ctl   0.05, t   0.7) | half1  -0.36% n2316  half2  -0.49% n2472
+Resistance rejection (short)   [2+ touches          ] n=12424 win  45.4% avg  -0.36% (vs ctl   0.11, t   2.5) | half1  -0.37% n6164  half2  -0.36% n6260
+Resistance rejection (short)   [2+ touches + 200d   ] n= 4049 win  45.9% avg  -0.38% (vs ctl   0.10, t   1.3) | half1  -0.33% n1943  half2  -0.42% n2106
+
+=== EXIT: Hold 10 days ===
+control long above 200d  n=56339 win 50.6% avg 0.12%
+control short below 200d n=38314 win 44.5% avg -0.80%
+Support bounce (long)          [none                ] n=17959 win  51.5% avg   0.23% (vs ctl   0.10, t   2.0) | half1   0.35% n8533  half2   0.12% n9426
+Support bounce (long)          [trend side (200d)   ] n= 9642 win  52.1% avg   0.22% (vs ctl   0.09, t   1.4) | half1   0.33% n4751  half2   0.10% n4891
+Support bounce (long)          [Supertrend with it  ] n= 7697 win  51.6% avg   0.18% (vs ctl   0.06, t   0.8) | half1   0.28% n3870  half2   0.08% n3827
+Support bounce (long)          [200d + Supertrend   ] n= 4936 win  51.9% avg   0.16% (vs ctl   0.04, t   0.4) | half1   0.25% n2544  half2   0.06% n2392
+Support bounce (long)          [200d + Smart Trail  ] n= 4924 win  52.4% avg   0.18% (vs ctl   0.06, t   0.6) | half1   0.25% n2473  half2   0.10% n2451
+Support bounce (long)          [2+ touches          ] n= 9084 win  51.2% avg   0.22% (vs ctl   0.10, t   1.4) | half1   0.35% n4135  half2   0.12% n4949
+Support bounce (long)          [2+ touches + 200d   ] n= 4524 win  52.4% avg   0.32% (vs ctl   0.19, t   2.1) | half1   0.53% n2109  half2   0.13% n2415
+Resistance rejection (short)   [none                ] n=19526 win  46.0% avg  -0.53% (vs ctl   0.26, t   4.7) | half1  -0.66% n9819  half2  -0.41% n9707
+Resistance rejection (short)   [trend side (200d)   ] n= 7296 win  45.7% avg  -0.62% (vs ctl   0.17, t   2.1) | half1  -0.66% n3490  half2  -0.59% n3806
+Resistance rejection (short)   [Supertrend with it  ] n= 8863 win  45.8% avg  -0.62% (vs ctl   0.17, t   2.3) | half1  -0.70% n4249  half2  -0.55% n4614
+Resistance rejection (short)   [200d + Supertrend   ] n= 4341 win  45.5% avg  -0.68% (vs ctl   0.11, t   1.1) | half1  -0.65% n2030  half2  -0.71% n2311
+Resistance rejection (short)   [200d + Smart Trail  ] n= 3954 win  47.0% avg  -0.49% (vs ctl   0.31, t   2.8) | half1  -0.38% n1904  half2  -0.59% n2050
+Resistance rejection (short)   [2+ touches          ] n= 9661 win  45.7% avg  -0.51% (vs ctl   0.29, t   4.1) | half1  -0.66% n4831  half2  -0.35% n4830
+Resistance rejection (short)   [2+ touches + 200d   ] n= 3291 win  45.9% avg  -0.48% (vs ctl   0.31, t   2.8) | half1  -0.53% n1582  half2  -0.43% n1709
+
+=== EXIT: 1.5 ATR stop / 3 ATR target, 10d ===
+control long above 200d  n=56339 win 43.4% avg -0.03%
+control short below 200d n=38314 win 38.5% avg -0.64%
+Support bounce (long)          [none                ] n=20942 win  44.8% avg   0.09% (vs ctl   0.11, t   2.8) | half1   0.22% n9914  half2  -0.04% n11028
+Support bounce (long)          [trend side (200d)   ] n=10925 win  44.7% avg   0.03% (vs ctl   0.05, t   1.0) | half1   0.17% n5354  half2  -0.11% n5571
+Support bounce (long)          [Supertrend with it  ] n= 8531 win  44.5% avg   0.11% (vs ctl   0.13, t   2.3) | half1   0.18% n4273  half2   0.03% n4258
+Support bounce (long)          [200d + Supertrend   ] n= 5376 win  44.4% avg   0.06% (vs ctl   0.09, t   1.3) | half1   0.14% n2764  half2  -0.02% n2612
+Support bounce (long)          [200d + Smart Trail  ] n= 5306 win  44.7% avg   0.00% (vs ctl   0.03, t   0.5) | half1   0.10% n2666  half2  -0.09% n2640
+Support bounce (long)          [2+ touches          ] n=10182 win  45.0% avg   0.09% (vs ctl   0.12, t   2.2) | half1   0.20% n4619  half2  -0.00% n5563
+Support bounce (long)          [2+ touches + 200d   ] n= 4983 win  45.6% avg   0.11% (vs ctl   0.13, t   1.8) | half1   0.34% n2315  half2  -0.10% n2668
+Resistance rejection (short)   [none                ] n=23020 win  38.9% avg  -0.47% (vs ctl   0.17, t   4.1) | half1  -0.52% n11531  half2  -0.42% n11489
+Resistance rejection (short)   [trend side (200d)   ] n= 8216 win  38.0% avg  -0.57% (vs ctl   0.06, t   1.0) | half1  -0.61% n3903  half2  -0.55% n4313
+Resistance rejection (short)   [Supertrend with it  ] n= 9861 win  39.0% avg  -0.51% (vs ctl   0.13, t   2.3) | half1  -0.57% n4724  half2  -0.46% n5137
+Resistance rejection (short)   [200d + Supertrend   ] n= 4663 win  38.7% avg  -0.52% (vs ctl   0.11, t   1.5) | half1  -0.52% n2184  half2  -0.53% n2479
+Resistance rejection (short)   [200d + Smart Trail  ] n= 4216 win  39.8% avg  -0.47% (vs ctl   0.16, t   2.0) | half1  -0.47% n2034  half2  -0.48% n2182
+Resistance rejection (short)   [2+ touches          ] n=10823 win  39.0% avg  -0.48% (vs ctl   0.15, t   2.9) | half1  -0.57% n5384  half2  -0.40% n5439
+Resistance rejection (short)   [2+ touches + 200d   ] n= 3585 win  38.7% avg  -0.53% (vs ctl   0.11, t   1.3) | half1  -0.58% n1703  half2  -0.48% n1882
+
+=== EXIT: Level stop (0.5 ATR past it) / 2R target, 15d ===
+control long above 200d  n=56079 win 40.3% avg -0.01%
+control short below 200d n=38063 win 35.5% avg -0.73%
+Support bounce (long)          [none                ] n=21167 win  39.9% avg   0.10% (vs ctl   0.11, t   2.7) | half1   0.21% n10119  half2  -0.01% n11048
+Support bounce (long)          [trend side (200d)   ] n=10996 win  39.9% avg   0.03% (vs ctl   0.04, t   0.8) | half1   0.15% n5439  half2  -0.10% n5557
+Support bounce (long)          [Supertrend with it  ] n= 8540 win  40.2% avg   0.06% (vs ctl   0.08, t   1.3) | half1   0.18% n4334  half2  -0.06% n4206
+Support bounce (long)          [200d + Supertrend   ] n= 5371 win  40.7% avg   0.03% (vs ctl   0.05, t   0.7) | half1   0.15% n2801  half2  -0.09% n2570
+Support bounce (long)          [200d + Smart Trail  ] n= 5254 win  40.6% avg  -0.00% (vs ctl   0.01, t   0.1) | half1   0.09% n2667  half2  -0.10% n2587
+Support bounce (long)          [2+ touches          ] n=10322 win  40.2% avg   0.12% (vs ctl   0.13, t   2.4) | half1   0.26% n4730  half2  -0.00% n5592
+Support bounce (long)          [2+ touches + 200d   ] n= 5000 win  41.1% avg   0.13% (vs ctl   0.15, t   2.0) | half1   0.33% n2362  half2  -0.04% n2638
+Resistance rejection (short)   [none                ] n=23784 win  34.3% avg  -0.47% (vs ctl   0.26, t   6.4) | half1  -0.50% n12025  half2  -0.44% n11759
+Resistance rejection (short)   [trend side (200d)   ] n= 8228 win  34.0% avg  -0.58% (vs ctl   0.15, t   2.4) | half1  -0.59% n3951  half2  -0.58% n4277
+Resistance rejection (short)   [Supertrend with it  ] n= 9943 win  34.5% avg  -0.55% (vs ctl   0.18, t   3.3) | half1  -0.60% n4806  half2  -0.50% n5137
+Resistance rejection (short)   [200d + Supertrend   ] n= 4651 win  34.9% avg  -0.58% (vs ctl   0.16, t   2.0) | half1  -0.64% n2200  half2  -0.52% n2451
+Resistance rejection (short)   [200d + Smart Trail  ] n= 4172 win  35.3% avg  -0.61% (vs ctl   0.12, t   1.4) | half1  -0.61% n2023  half2  -0.62% n2149
+Resistance rejection (short)   [2+ touches          ] n=11170 win  34.5% avg  -0.48% (vs ctl   0.25, t   4.9) | half1  -0.47% n5563  half2  -0.48% n5607
+Resistance rejection (short)   [2+ touches + 200d   ] n= 3607 win  34.8% avg  -0.54% (vs ctl   0.19, t   2.2) | half1  -0.58% n1720  half2  -0.50% n1887
+
+Trials run: 56 (signals 2 x filters 7 x exits 4). Expect about 3 cells with |t| > 2 by chance alone.
+Cells with t > 3, both halves positive, and above the control: 0
