@@ -707,3 +707,12 @@ Price of $50 or more is now a rule in the app (US stocks only). With it on, the 
 - The edge over random stocks held to the same price and volume does not follow: 0.5M shares/day, 1R +0.23% (t 3.0), 2R +0.31% (t 2.8); 1M, +0.21% (t 2.3) and +0.24% (t 2.0); 2M, +0.04% (t 0.3) and +0.03% (t 0.2). Higher volume picks bigger, more volatile stocks (stop 2.5% against 1.7%), which earn more in R terms for any entry.
 - Dips: no relation. Shorts: lose money at every volume level (all-out at 2R: -0.39% at 1M+, -0.48% at 2M+).
 - Conclusion: a volume floor adds no edge. A floor near 0.5M shares a day drops only 12% of fills and keeps the edge, so it is safe as an execution guard; a high floor (2M+) removes the edge.
+
+## 1:3 risk-to-reward (backtest58.mjs and backtest56.mjs with a 3R exit, 2026-12-09)
+
+Both tests use the new stock rules (price $50+, average volume 1M+ shares). R = the stop distance.
+
+- **Daily Supertrend flip (802 trades, 2006-2026):** the app's exit (close under the Supertrend line) averages +1.07% per trade, 42% wins, avg win +11.0%, avg loss -6.3%. Fixed stop and target: stop 2 ATR with target 3R: +0.90%, 32% wins (target 1R: +0.11%, 2R: +0.30%); stop 3 ATR with 3R: +1.50%, 38% wins, avg loss -8.0%, 54 days (2006-15 +0.28%, 2016-26 +1.86%); stop 1 ATR: negative at every target (-0.27% to -0.42%); stop 1.5 ATR with 3R: +0.19%. A 3R target adds nothing once the line exit is allowed to run: stop 2 ATR + 3R + line exit +0.65% against +0.80% with no target. 12 variants tried, so a 1.50% best case is partly luck.
+- **4H/1H scanner, long, pullback entry (1,643 fills):** all out at 1R / 2R / 3R, net +0.32% / +0.70% / +0.76%, win rate 54% / 40% / 32%. Edge over random stocks of the same price and volume: +0.21% (t 2.3) / +0.24% (t 2.0) / +0.15% (t 1.1), so 2R is the best and 3R is weaker. Next-open entry: below random at every target. 4-hour dips: no edge at any target.
+- **4H/1H shorts:** 1R -0.10%, 2R -0.02%, 3R -0.10%: still lose.
+- Conclusion: pushing the target from 1R to 3R cuts the win rate in step (54% to 32%) and the average result barely moves, because a bigger target is hit less often. A 1:3 target is not an edge by itself. Where it helps (daily, stop 3 ATR) the gain comes from the wider stop, not the target.

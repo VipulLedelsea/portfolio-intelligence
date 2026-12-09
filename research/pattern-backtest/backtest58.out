@@ -1,0 +1,18 @@
+802 flips (price >= $50, average volume >= 1M)
+app exit (close under Supertrend)  n= 802 win  42.4% avg   1.07% avg win 11.04% avg loss  -6.27% days  39 | 2006-15  -0.21% | 2016-26   1.44%
+stop 1 ATR, target 1R (1:1)        n= 802 win  47.4% avg  -0.42% avg win  2.45% avg loss  -3.00% days   4 | 2006-15  -0.52% | 2016-26  -0.39%
+stop 1 ATR, target 2R (1:2)        n= 802 win  34.7% avg  -0.27% avg win  4.91% avg loss  -3.01% days   6 | 2006-15  -0.24% | 2016-26  -0.27%
+stop 1 ATR, target 3R (1:3)        n= 802 win  26.7% avg  -0.31% avg win  7.19% avg loss  -3.04% days  10 | 2006-15  -0.22% | 2016-26  -0.34%
+stop 1.5 ATR, target 1R (1:1)      n= 802 win  53.4% avg  -0.08% avg win  3.70% avg loss  -4.41% days   7 | 2006-15  -0.04% | 2016-26  -0.09%
+stop 1.5 ATR, target 2R (1:2)      n= 802 win  37.3% avg  -0.07% avg win  7.34% avg loss  -4.47% days  14 | 2006-15   0.27% | 2016-26  -0.17%
+stop 1.5 ATR, target 3R (1:3)      n= 802 win  30.0% avg   0.19% avg win 10.90% avg loss  -4.41% days  19 | 2006-15  -0.19% | 2016-26   0.30%
+stop 2 ATR, target 1R (1:1)        n= 802 win  54.7% avg   0.11% avg win  5.01% avg loss  -5.81% days  12 | 2006-15   0.28% | 2016-26   0.07%
+stop 2 ATR, target 2R (1:2)        n= 802 win  38.5% avg   0.30% avg win  9.96% avg loss  -5.75% days  23 | 2006-15  -0.65% | 2016-26   0.58%
+stop 2 ATR, target 3R (1:3)        n= 802 win  32.3% avg   0.90% avg win 14.66% avg loss  -5.66% days  32 | 2006-15   0.12% | 2016-26   1.13%
+stop 3 ATR, target 1R (1:1)        n= 802 win  54.4% avg   0.24% avg win  7.48% avg loss  -8.39% days  24 | 2006-15   0.23% | 2016-26   0.24%
+stop 3 ATR, target 2R (1:2)        n= 802 win  41.5% avg   1.11% avg win 14.09% avg loss  -8.10% days  42 | 2006-15   0.67% | 2016-26   1.24%
+stop 3 ATR, target 3R (1:3)        n= 802 win  37.5% avg   1.50% avg win 17.30% avg loss  -8.00% days  54 | 2006-15   0.28% | 2016-26   1.86%
+
+--- 1:3 with a Supertrend-line exit if the target is not reached (stop 2 ATR, target 3R) ---
+stop 2 ATR + target 3R + line exit n= 802 win  36.5% avg   0.65% avg win 10.32% avg loss  -4.91% days  24 | 2006-15   0.16% | 2016-26   0.80%
+stop 2 ATR + line exit (no target) n= 802 win  36.3% avg   0.80% avg win 10.81% avg loss  -4.90% days  31 | 2006-15  -0.25% | 2016-26   1.11%

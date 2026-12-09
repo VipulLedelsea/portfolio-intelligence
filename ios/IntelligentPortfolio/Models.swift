@@ -324,6 +324,8 @@ struct RankedIdea: Decodable, Identifiable, Hashable, Sendable {
     let stop: Double
     let target1: Double?
     let target2: Double?
+    /// Third target (3R, the 1:3 reward) on the 4-hour / 1-hour ideas; nil on the others.
+    let target3: Double?
     let atr: Double?
     let exitRule: String
     let stopPct: Double?

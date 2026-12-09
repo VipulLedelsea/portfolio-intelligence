@@ -768,7 +768,7 @@ function intradayInputs(hourly, supertrend) {
   if (!(atr > 0) || !(entry > 0)) return null;
   const risk = INTRADAY_STOP_ATR * atr;
   if (risk / entry > 0.2) return null;
-  const stop = entry - sign * risk, target1 = entry + sign * risk, target2 = entry + sign * 2 * risk;
+  const stop = entry - sign * risk, target1 = entry + sign * risk, target2 = entry + sign * 2 * risk, target3 = entry + sign * 3 * risk;
   const stopped = bar => sign === 1 ? bar.low <= stop : bar.high >= stop, reached = bar => sign === 1 ? bar.high >= target1 : bar.low <= target1;
   if (fillIndex >= 0) {
     // Already in the trade: it is over once a later hourly bar reaches the stop or target 1. On the fill bar only the stop counts (the order of events inside a bar is unknown).
@@ -777,7 +777,7 @@ function intradayInputs(hourly, supertrend) {
   }
   return {
     direction, status: fillIndex >= 0 ? "FILLED" : "WAITING",
-    limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4),
+    limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4), target_3: round(target3, 4),
     signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : INTRADAY_WAIT_BARS - waited,
     fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, bars_since_fill: fillIndex >= 0 ? n - 1 - fillIndex : null, last_hourly_at: rows[n - 1].date,
   };
@@ -1621,7 +1621,7 @@ function scoreIntraday(snapshot, metadata = {}) {
     price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
-    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, horizon_trading_days: 10,
+    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, target_3: t.target_3, horizon_trading_days: 10,
   };
 }
 function buildIntradayScan(snapshots, metadata) {
@@ -2275,12 +2275,12 @@ function buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, p
       const dir = d.direction === "SHORT" ? "SHORT" : "LONG", order = dir === "SHORT" ? "sell-short limit" : "buy limit";
       raw.push({
         strategy: "INTRADAY", evidence_key: dir === "SHORT" ? "INTRADAY_SHORT" : "INTRADAY", symbol: d.symbol, company: d.company, sector: d.sector, direction: dir, price: d.price,
-        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, atr: d.atr_14, atr_pct: d.atr_14_pct,
+        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, target_3: d.target_3, atr: d.atr_14, atr_pct: d.atr_14_pct,
         volume_ratio: null, age_days: rankDaysOld(d.signal_as_of), scanner_score: d.score, tag: "4H/1H", detail: d.label, signal_at: d.signal_as_of || null,
         buy_range: buyRange(dir, d.signal_close, d.atr_14, d.price),
         exit_rule: d.status === "WAITING"
-          ? `Place a ${order} at ${d.limit_price}; it lasts 8 hourly bars from the 4-hour signal. If it fills, leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10. If it does not fill in time, skip it.`
-          : `The limit filled. Leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10.`,
+          ? `Place a ${order} at ${d.limit_price}; it lasts 8 hourly bars from the 4-hour signal. If it fills, leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R), 2 (2R) or 3 (3R, the 1:3 target), or at the close of day 10. If it does not fill in time, skip it.`
+          : `The limit filled. Leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R), 2 (2R) or 3 (3R, the 1:3 target), or at the close of day 10.`,
         alignment_score: Math.round((agrees(dir, d.symbol) + (d.daily_aligned && d.daily_adx >= 20 ? 100 : 40)) / 2),
         alignment_note: `4-hour Supertrend ${dir === "SHORT" ? "down" : "up"}; daily Supertrend ${d.daily_aligned ? "agrees" : "does not agree"}, daily ADX ${d.daily_adx}; market ${marketState.toLowerCase()}.`,
         currency_symbol: d.currency_symbol, price_decimals: d.price_decimals,

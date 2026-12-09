@@ -984,6 +984,7 @@ struct RankedDetailSheet: View {
             tile(PlainWords.exitLabel(idea.direction), money(idea.stop))
             if let t1 = idea.target1 { tile("Target 1", money(t1)) }
             if let t2 = idea.target2 { tile("Target 2", money(t2)) }
+            if let t3 = idea.target3 { tile("Target 3 (3R)", money(t3)) }
             if let rr = idea.rrT1 { tile("Reward for each 1 risked", String(format: "%.1f to target 1", rr)) }
             if let ext = idea.fromEntryAtr { tile("Moved since signal", String(format: "%+.1f typical days", ext)) }
         }
