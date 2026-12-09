@@ -1,0 +1,32 @@
+Base: Supertrend flip + ADX gate, exit under the Supertrend line, 2072 trades. t = kept vs excluded.
+ALL flips                      n= 2072 win  43.0% avg   1.06% days  40         | 2006-15   0.91% n 885 | 2016-26   1.18% n1187
+
+--- minimum price (adjusted close) ---
+price >= $10                   n= 1965 win  42.3% avg   0.92% days  40 t  -2.2 | 2006-15   0.62% n 792 | 2016-26   1.12% n1173 | excluded 3.72% n107
+price >= $20                   n= 1722 win  41.9% avg   0.73% days  39 t  -2.6 | 2006-15   0.12% n 615 | 2016-26   1.06% n1107 | excluded 2.73% n350
+price >= $50                   n= 1072 win  42.8% avg   1.07% days  39 t   0.0 | 2006-15   0.02% n 237 | 2016-26   1.37% n 835 | excluded 1.06% n1000
+price >= $100                  n=  557 win  44.9% avg   1.92% days  40 t   1.7 | 2006-15   1.29% n  58 | 2016-26   1.99% n 499 | excluded 0.75% n1515
+
+--- rank in own sector by 50-day dollar volume (at the signal date) ---
+sector top 20                  n= 1159 win  41.2% avg   0.82% days  40 t  -1.1 | 2006-15   0.74% n 558 | 2016-26   0.89% n 601 | excluded 1.38% n913
+sector top 30                  n= 1552 win  41.6% avg   0.83% days  40 t  -1.6 | 2006-15   0.60% n 731 | 2016-26   1.03% n 821 | excluded 1.77% n520
+sector top 50                  n= 1966 win  42.6% avg   0.94% days  40 t  -2.2 | 2006-15   0.73% n 868 | 2016-26   1.10% n1098 | excluded 3.43% n106
+sector top 75                  n= 2071 win  43.0% avg   1.07% days  40 t   n/a | 2006-15   0.91% n 885 | 2016-26   1.19% n1186 | excluded -6.28% n1
+sector top 100                 n= 2072 win  43.0% avg   1.06% days  40 t   n/a | 2006-15   0.91% n 885 | 2016-26   1.18% n1187 | excluded n/a% n0
+
+--- rank in the whole index by dollar volume ---
+index top 100                  n=  542 win  42.3% avg   1.35% days  39 t   0.5 | 2006-15   0.79% n 266 | 2016-26   1.90% n 276 | excluded 0.96% n1530
+index top 200                  n= 1041 win  42.7% avg   1.12% days  40 t   0.2 | 2006-15   0.44% n 526 | 2016-26   1.82% n 515 | excluded 1.01% n1031
+index top 300                  n= 1590 win  42.0% avg   1.01% days  40 t  -0.4 | 2006-15   0.61% n 789 | 2016-26   1.41% n 801 | excluded 1.23% n482
+
+--- combined: price >= $50 and sector top N ---
+$50+ and sector top 50         n= 1001 win  42.4% avg   0.93% days  39 t  -0.5 | 2006-15  -0.25% n 234 | 2016-26   1.29% n 767 | excluded 1.19% n1071
+$50+ and sector top 100        n= 1072 win  42.8% avg   1.07% days  39 t   0.0 | 2006-15   0.02% n 237 | 2016-26   1.37% n 835 | excluded 1.06% n1000
+
+--- by sector-rank bucket (is bigger better?) ---
+sector rank 1-10               n=  613 win  41.9% avg   0.75% days  39         | 2006-15   0.62% n 306 | 2016-26   0.89% n 307
+sector rank 11-25              n=  772 win  40.9% avg   0.93% days  41         | 2006-15   0.85% n 360 | 2016-26   1.00% n 412
+sector rank 26-50              n=  581 win  45.6% avg   1.14% days  40         | 2006-15   0.67% n 202 | 2016-26   1.39% n 379
+sector rank 51-end             n=  106 win  50.0% avg   3.43% days  43         | 2006-15  10.07% n  17 | 2016-26   2.17% n  89
+
+Sector sizes on signal dates (members with data): median 41, 90th percentile 62, max 79. A "top 100" cut excludes nothing when every sector is under 100.

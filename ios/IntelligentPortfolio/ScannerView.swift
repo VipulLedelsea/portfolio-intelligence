@@ -166,6 +166,15 @@ struct ScannerView: View {
                     if let ranking = discovery.ranking, ranking.available {
                         RankedIdeasSection(ranking: ranking)
                     }
+                    if let toolkit = discovery.toolkitScan, toolkit.available {
+                        let count = toolkit.longCount ?? 0
+                        ScannerBoxHeader(title: "Trend toolkit",
+                                         chip: count > 0 ? "\(count) \(count == 1 ? "long" : "longs")" : "None today",
+                                         tint: AppTheme.mint)
+                            .padding(.top, 8)
+                        ToolkitScanSection(toolkit: toolkit)
+                    }
+
                     if discovery.ranking?.items.isEmpty ?? discovery.candidates.isEmpty { ClosestSetups(candidates: discovery.lateCandidates) }
 
                     // The separate scanner lists stay available, closed by default, now that the ranked list above covers all of them.
@@ -175,7 +184,7 @@ struct ScannerView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 4) {
                                 SectionLabel(text: "Browse by scan type")
-                                Text("The trend, dip and pattern lists, one by one.")
+                                Text("The trend and pattern lists, one by one.")
                                     .font(.caption).foregroundStyle(AppTheme.muted)
                             }
                             Spacer(minLength: 8)
@@ -246,15 +255,6 @@ struct ScannerView: View {
                                 }
                             }
                         }
-                    }
-
-                    if let dip = discovery.dipScan, dip.available {
-                        let ideas = dip.candidates?.count ?? 0
-                        ScannerBoxHeader(title: "Dip scan",
-                                         chip: dip.gate?.open == true ? "\(ideas) \(ideas == 1 ? "idea" : "ideas")" : "Market calm",
-                                         tint: dip.gate?.open == true ? AppTheme.mint : AppTheme.muted)
-                            .padding(.top, 18)
-                        DipScanSection(dip: dip)
                     }
 
                     if let pattern = discovery.patternScan, pattern.available {
@@ -556,55 +556,6 @@ private struct ScannerBoxHeader: View {
     }
 }
 
-/// The dip scan: a banner for the market gate, then the dips (only while the gate is open) with their stop and targets.
-private struct DipScanSection: View {
-    let dip: DipScan
-    @State private var selected: DipPick?
-
-    var body: some View {
-        VStack(spacing: 12) {
-            if let gate = dip.gate {
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: gate.open ? "bolt.fill" : "moon.zzz.fill")
-                        .foregroundStyle(gate.open ? AppTheme.mint : AppTheme.muted)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(gate.headline).font(.headline)
-                        Text(gate.note).font(.footnote).foregroundStyle(AppTheme.muted)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .panel()
-            }
-            if let picks = dip.candidates, !picks.isEmpty {
-                ListFrame {
-                    ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
-                        if index > 0 { RowDivider() }
-                        Button { selected = pick } label: { DipRow(pick: pick, active: true) }.buttonStyle(.plain)
-                    }
-                }
-            } else if let waiting = dip.waiting, !waiting.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    SectionLabel(text: "Dips waiting for market stress · not ideas")
-                    Text("These stocks are in a dip, but dips only paid off in backtests while the market was under stress.")
-                        .font(.caption).foregroundStyle(AppTheme.muted)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ListFrame {
-                    ForEach(Array(waiting.prefix(8).enumerated()), id: \.element.id) { index, pick in
-                        if index > 0 { RowDivider() }
-                        Button { selected = pick } label: { DipRow(pick: pick, active: false) }.buttonStyle(.plain)
-                    }
-                }
-            }
-            Text("Long ideas only, from a backtest on past data. Results are hypothetical, and each pick is logged to the track record so live results can confirm or reject the rule. Research, not advice.")
-                .font(.caption2).foregroundStyle(AppTheme.muted)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .sheet(item: $selected) { pick in DipDetailSheet(pick: pick) }
-    }
-}
-
 /// Top ideas: every scanner's setups in one ranked list, one card each. Skipped ideas and data gaps sit behind one disclosure.
 private struct RankedIdeasSection: View {
     let ranking: RankedIdeas
@@ -740,19 +691,23 @@ struct StrengthBar: View {
 private func scannerTint(_ strategy: String) -> Color {
     switch strategy {
     case "SUPERTREND": AppTheme.mint
-    case "DIP": AppTheme.amber
+    case "TOOLKIT": AppTheme.mint
+    case "INTRADAY": AppTheme.sky
+    case "CONTRARIAN": AppTheme.amber
     case "PATTERN": AppTheme.sky
     default: AppTheme.muted
     }
 }
 
-/// Which strategy the idea comes from: the Supertrend trend flip, a dip in an uptrend, or a candlestick pattern on a breakout.
+/// Which strategy the idea comes from: the Supertrend trend flip, the trend toolkit, a contrarian bottom or a candlestick pattern on a breakout.
 private struct StrategyTag: View {
     let strategy: String
     private var name: String {
         switch strategy.uppercased() {
         case "SUPERTREND": "Supertrend"
-        case "DIP": "Dip"
+        case "TOOLKIT": "Trend toolkit"
+        case "INTRADAY": "4H idea, 1H entry"
+        case "CONTRARIAN": "Contrarian"
         case "PATTERN": "Pattern"
         default: strategy.capitalized
         }
@@ -827,6 +782,7 @@ struct RankedDetailSheet: View {
     @State private var showingNumbers = false
     @State private var showingLorentzian = false
     @State private var showingPatterns = true
+    @State private var showingOverlays = false
     @State private var logging = false
     private var long: Bool { idea.isLong }
     private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: idea.currencySymbol, decimals: idea.priceDecimals) }
@@ -885,7 +841,7 @@ struct RankedDetailSheet: View {
                         VStack(alignment: .leading, spacing: 8) {
                             let overlay = idea.lorentzian.flatMap { LorentzianOverlay.make($0, candles: candles) }
                             let found = idea.chartPatterns ?? []
-                            if overlay != nil || !found.isEmpty {
+                            if overlay != nil || !found.isEmpty || idea.overlays != nil {
                               HStack(spacing: 8) {
                                 if !found.isEmpty {
                                     Button { withAnimation(.snappy(duration: 0.2)) { showingPatterns.toggle() } } label: {
@@ -898,6 +854,17 @@ struct RankedDetailSheet: View {
                                     .buttonStyle(.plain)
                                     .accessibilityAddTraits(showingPatterns ? .isSelected : [])
                                 }
+                            if idea.overlays != nil {
+                                Button { withAnimation(.snappy(duration: 0.2)) { showingOverlays.toggle() } } label: {
+                                    Label("Overlays", systemImage: showingOverlays ? "checkmark.circle.fill" : "chart.line.uptrend.xyaxis")
+                                        .font(.caption.weight(.semibold))
+                                        .padding(.horizontal, 10).padding(.vertical, 5)
+                                        .foregroundStyle(showingOverlays ? AppTheme.mint : AppTheme.muted)
+                                        .background(showingOverlays ? AppTheme.mint.opacity(0.16) : AppTheme.raised, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(showingOverlays ? .isSelected : [])
+                            }
                             if overlay != nil {
                                 Button { withAnimation(.snappy(duration: 0.2)) { showingLorentzian.toggle() } } label: {
                                     Label("Lorentzian", systemImage: showingLorentzian ? "checkmark.circle.fill" : "waveform.path.ecg")
@@ -915,9 +882,14 @@ struct RankedDetailSheet: View {
                                              levels: ScenarioLevels(reference: idea.entry, current: idea.price, risk: idea.stop, target1: chartTarget1, target2: chartTarget2),
                                              referenceLines: [],
                                              lorentzian: showingLorentzian ? overlay : nil,
-                                             patterns: showingPatterns ? found : [])
+                                             patterns: showingPatterns ? found : [],
+                                             overlays: showingOverlays ? idea.overlays : nil)
                                 .aspectRatio(1.5, contentMode: .fit)
                                 .frame(minHeight: 220, maxHeight: 440)
+                            if showingOverlays, let ov = idea.overlays {
+                                Text("Our own Smart Trail (green or red line), Trend Catcher (blue line) and Reversal Zones (dashed bands), information only. \(ov.summary) Backtests found no edge from them.")
+                                    .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+                            }
                             if showingLorentzian && overlay != nil {
                                 Text("Lorentzian overlay, information only. Candles are tinted green or red by the lean (solid when the day closed up, hollow when down); the line is the indicator's kernel estimate; arrows mark a day its own signal flipped.")
                                     .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
@@ -971,6 +943,7 @@ struct RankedDetailSheet: View {
             }
             .background(AppTheme.background)
             .navigationTitle(idea.symbol)
+            .onAppear { if idea.strategy.uppercased() == "TOOLKIT" { showingOverlays = true } }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $logging) {
@@ -1134,6 +1107,139 @@ private struct LorentzianBlock: View {
     static let note = "From the Lorentzian Classification indicator by jdehorty, run on this stock's last year of daily bars. It finds past days whose RSI, WaveTrend, CCI and ADX readings looked like today's; a past day votes long when the price had fallen over the four days before it, and short when it had risen. In our test on 20 years of S&P 500 daily bars it did not predict the next 4 to 10 days: stocks it leaned long on did slightly worse than average. Information only: it doesn't change the strength or the exit line."
 }
 
+/// The trend toolkit scan: every long where the Trend Catcher just turned up above a rising Smart Trail, with the stop, targets and the overlays on the chart.
+private struct ToolkitScanSection: View {
+    let toolkit: ToolkitScan
+    @State private var selected: ToolkitPick?
+
+    var body: some View {
+        VStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(AppTheme.mint)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Our own trend rules, long only").font(.headline)
+                    Text("The trend line turned up on one of the last three daily bars while the trailing stop is rising. In testing it made about +0.7% per trade with 36% wins, and the edge was weaker in the second half. Picks are logged so live results can confirm it.")
+                        .font(.footnote).foregroundStyle(AppTheme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel()
+            if let picks = toolkit.candidates, !picks.isEmpty {
+                ListFrame {
+                    ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
+                        if index > 0 { RowDivider() }
+                        Button { selected = pick } label: { ToolkitRow(pick: pick) }.buttonStyle(.plain)
+                    }
+                }
+            } else {
+                Text("The Trend Catcher has not turned up above a rising trail on any stock in the last three days.")
+                    .font(.footnote).foregroundStyle(AppTheme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .sheet(item: $selected) { pick in ToolkitDetailSheet(pick: pick) }
+    }
+}
+
+private struct ToolkitRow: View {
+    let pick: ToolkitPick
+    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Monogram(symbol: pick.symbol, colour: AppTheme.mint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(pick.symbol).font(.headline)
+                Text("\(pick.company) · \(Int(pick.score))/100").font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
+                Text(pick.ageBars == 0 ? "Turned up today" : "Turned up \(pick.ageBars) \(pick.ageBars == 1 ? "day" : "days") ago")
+                    .font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.mint)
+                Text(String(format: "Daily ADX %.0f%@", pick.dailyAdx, pick.aboveSma200 ? " · above 200-day" : ""))
+                    .font(.caption2).foregroundStyle(AppTheme.muted)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(money(pick.price)).font(.headline)
+                Text("Stop \(money(pick.stopPrice))").font(.caption).foregroundStyle(AppTheme.red)
+                Text("Target \(money(pick.target1))").font(.caption).foregroundStyle(AppTheme.mint)
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A trend toolkit pick's daily chart with the overlays on, its stop and targets, and every exit.
+private struct ToolkitDetailSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let pick: ToolkitPick
+    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
+    private var candles: [Candle] {
+        (pick.bars ?? []).map { Candle(date: $0.d, open: $0.o, high: $0.h, low: $0.l, close: $0.c, supertrend: nil, supertrendDirection: nil, barStatus: nil) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("\(pick.company) · \(pick.label)").font(.subheadline).foregroundStyle(AppTheme.muted)
+                    if candles.count > 1 {
+                        CandlestickChart(series: candles,
+                                         levels: ScenarioLevels(reference: pick.signalClose, current: pick.price, risk: pick.stopPrice, target1: pick.target1, target2: pick.target2),
+                                         overlays: pick.overlays)
+                            .aspectRatio(1.5, contentMode: .fit)
+                            .frame(minHeight: 240, maxHeight: 440)
+                            .panel()
+                        Text("Daily candles, last 60 sessions. The green or red line is the Smart Trail, the blue line the Trend Catcher, the dashed lines the Reversal Zones. Amber is the signal close, red the stop, green the targets.")
+                            .font(.caption).foregroundStyle(AppTheme.muted)
+                    }
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                        tile("Buy at", "Next open · signal \(money(pick.signalClose))")
+                        tile("Now", money(pick.price))
+                        tile("Stop (Smart Trail)", money(pick.stopPrice))
+                        tile("Target 1 (1R)", money(pick.target1))
+                        tile("Target 2 (2R)", money(pick.target2))
+                        tile("Typical daily range", String(format: "%.1f%%", pick.atr14Pct))
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionLabel(text: "Every exit")
+                        exit("Stop", "Leave if price touches \(money(pick.stopPrice)), the Smart Trail.")
+                        exit("Target 1", "Take profit at \(money(pick.target1)), the same distance as the stop (1R). This is where the track record grades a win.")
+                        exit("Target 2", "Optional second zone at \(money(pick.target2)) (2R).")
+                        exit("Time limit", "Close anything still open at the close of day \(pick.horizonTradingDays).")
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .panel()
+                    Text("Our own rules, tested but not proven: the backtest held until a close under the trail, so these stop and target levels are research levels, not orders.")
+                        .font(.caption2).foregroundStyle(AppTheme.muted)
+                }
+                .padding(16)
+            }
+            .background(AppTheme.background)
+            .navigationTitle(pick.symbol)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+        }
+    }
+
+    private func exit(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.subheadline.weight(.semibold))
+            Text(text).font(.footnote).foregroundStyle(AppTheme.muted)
+        }
+    }
+
+    private func tile(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading) {
+            Text(title.uppercased()).font(.caption2).foregroundStyle(AppTheme.muted)
+            Text(value).font(.headline.monospaced()).minimumScaleFactor(0.7).lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
 /// The pattern scan: candlestick patterns on a breakout (long) or breakdown (short) day, with entry, stop, targets and every exit rule.
 private struct PatternScanSection: View {
     let pattern: PatternScan
@@ -1280,93 +1386,6 @@ private struct PatternDetailSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .panel()
-    }
-}
-
-/// A dip pick's daily chart with its entry, stop and targets, and the chart reference lines beside them.
-private struct DipDetailSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let pick: DipPick
-    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
-    private var candles: [Candle] {
-        (pick.bars ?? []).map { Candle(date: $0.d, open: $0.o, high: $0.h, low: $0.l, close: $0.c, supertrend: nil, supertrendDirection: nil, barStatus: nil) }
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("\(pick.company) · \(pick.label)").font(.subheadline).foregroundStyle(AppTheme.muted)
-                    if candles.count > 1 {
-                        CandlestickChart(series: candles,
-                                         levels: ScenarioLevels(reference: pick.signalClose, current: pick.price, risk: pick.stopPrice, target1: pick.target1, target2: pick.target2),
-                                         referenceLines: pick.referenceLines ?? [])
-                            .aspectRatio(1.5, contentMode: .fit)
-                            .frame(minHeight: 240, maxHeight: 440)
-                            .panel()
-                        Text("Daily candles, last 60 sessions. Amber is the signal close, red the stop, green the targets, blue dotted lines the chart reference.")
-                            .font(.caption).foregroundStyle(AppTheme.muted)
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
-                        tile("Signal close", money(pick.signalClose))
-                        tile("Now", money(pick.price))
-                        tile("Stop (2 ATR)", money(pick.stopPrice))
-                        tile("Target 1 (1 ATR)", money(pick.target1))
-                        tile("Target 2 (2 ATR)", money(pick.target2))
-                        tile("RSI(2)", String(format: "%.0f", pick.rsi2))
-                    }
-                    ReferenceLinesList(lines: pick.referenceLines ?? [], currency: pick.currencySymbol, decimals: pick.priceDecimals)
-                }
-                .padding(16)
-            }
-            .background(AppTheme.background)
-            .navigationTitle(pick.symbol)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
-        }
-    }
-
-    private func tile(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading) {
-            Text(title.uppercased()).font(.caption2).foregroundStyle(AppTheme.muted)
-            Text(value).font(.headline.monospaced())
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .panel()
-    }
-}
-
-private struct DipRow: View {
-    let pick: DipPick
-    let active: Bool
-    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Monogram(symbol: pick.symbol, colour: active ? AppTheme.mint : AppTheme.muted)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(pick.symbol).font(.headline)
-                    if pick.sharp {
-                        Text("Sharp").font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.amber)
-                            .padding(.horizontal, 7).padding(.vertical, 2).background(AppTheme.amber.opacity(0.15), in: Capsule())
-                    }
-                }
-                Text("\(pick.company) · \(Int(pick.score))/100").font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
-                Text(String(format: "RSI(2) %.0f · 3-day %+.1f%% · %.1f%% above 200-day", pick.rsi2, pick.return3DPct, pick.aboveSma200Pct))
-                    .font(.caption2).foregroundStyle(AppTheme.muted)
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(money(pick.price)).font(.headline)
-                Text("Stop \(money(pick.stopPrice))").font(.caption).foregroundStyle(AppTheme.red)
-                Text("Target \(money(pick.target1))").font(.caption).foregroundStyle(AppTheme.mint)
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(active ? 1 : 0.7)
-        .accessibilityElement(children: .combine)
     }
 }
 

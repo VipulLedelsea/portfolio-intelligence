@@ -345,6 +345,8 @@ struct CandlestickChart: View {
     var lorentzian: LorentzianOverlay? = nil
     /// Chart patterns to draw as dashed trendlines (information only). Lines starting before the first candle are extended back to it.
     var patterns: [ChartPatternReading] = []
+    /// Our own Smart Trail, Trend Catcher and Reversal Zones (information only), matched to the candles by date.
+    var overlays: SignalOverlays? = nil
 
     var body: some View {
         Canvas { context, size in
@@ -360,6 +362,9 @@ struct CandlestickChart: View {
             let range = high - low
             let xStep = size.width / CGFloat(series.count - 1)
             let y: (Double) -> CGFloat = { value in size.height - CGFloat((value - low) / range) * size.height }
+            let candleDates = series.map(\.date)
+            // Overlay values are clamped to the chart so a distant band never squashes the candles.
+            let yc: (Double) -> CGFloat = { value in y(min(high, max(low, value))) }
 
             for (index, candle) in series.enumerated() {
                 let x = CGFloat(index) * xStep
@@ -419,6 +424,39 @@ struct CandlestickChart: View {
                 context.fill(Path(roundedRect: pill, cornerRadius: pill.height / 2), with: .color(AppTheme.panel.opacity(0.9)))
                 context.stroke(Path(roundedRect: pill, cornerRadius: pill.height / 2), with: .color(tint.opacity(0.5)), lineWidth: 1)
                 context.draw(text, at: CGPoint(x: pill.midX, y: pill.midY), anchor: .center)
+            }
+
+            if let ov = overlays {
+                func line(_ points: [OverlayPoint], color: (OverlayPoint) -> Color, width: CGFloat, dash: [CGFloat] = []) {
+                    var previous: (CGFloat, OverlayPoint)?
+                    for point in points {
+                        guard let i = candleDates.firstIndex(of: point.d) else { previous = nil; continue }
+                        let x = CGFloat(i) * xStep
+                        if let (px, p) = previous {
+                            var segment = Path()
+                            segment.move(to: CGPoint(x: px, y: yc(p.v))); segment.addLine(to: CGPoint(x: x, y: yc(point.v)))
+                            context.stroke(segment, with: .color(color(point)), style: StrokeStyle(lineWidth: width, lineCap: .round, dash: dash))
+                        }
+                        previous = (x, point)
+                    }
+                }
+                line(ov.upper, color: { _ in AppTheme.muted.opacity(0.7) }, width: 1, dash: [4, 3])
+                line(ov.lower, color: { _ in AppTheme.muted.opacity(0.7) }, width: 1, dash: [4, 3])
+                line(ov.catcher, color: { _ in AppTheme.sky.opacity(0.95) }, width: 1.4)
+                line(ov.trail, color: { ($0.up ?? true) ? AppTheme.mint.opacity(0.95) : AppTheme.red.opacity(0.95) }, width: 1.8)
+                for marker in ov.markers {
+                    guard let i = candleDates.firstIndex(of: marker.d) else { continue }
+                    let x = CGFloat(i) * xStep, candle = series[i]
+                    let upward = marker.kind == "CONFIRM_UP" || marker.kind == "BOTTOM"
+                    let base = upward ? yc(candle.low) + 3 : yc(candle.high) - 3
+                    let sign: CGFloat = upward ? 1 : -1
+                    var tri = Path()
+                    tri.move(to: CGPoint(x: x, y: base)); tri.addLine(to: CGPoint(x: x - 4, y: base + sign * 8)); tri.addLine(to: CGPoint(x: x + 4, y: base + sign * 8))
+                    tri.closeSubpath()
+                    let hollow = marker.kind == "BOTTOM" || marker.kind == "TOP"
+                    let tint = upward ? AppTheme.mint : AppTheme.red
+                    if hollow { context.stroke(tri, with: .color(tint), lineWidth: 1.2) } else { context.fill(tri, with: .color(tint)) }
+                }
             }
 
             // Chart patterns: dashed trendlines through the swing points, then a label at the left of each.

@@ -602,3 +602,108 @@ SPY + QQQ daily, 2006-2026, as stand-ins for the S&P 500 and Nasdaq. State machi
 - **Distribution days only help at the extreme:** 8+ in the 25-session count gave a 24% chance of a 5% fall within 20 sessions vs 16.7% overall; 0-7 sat between 11% and 16%.
 - **Not a knife-edge, never good:** across 24 threshold combinations CAGR stays 4.3% to 6.8%.
 Modelling fixes on the way: old distribution days carried past a follow-through; a rally attempt that never ages out in a steady bull market; a count of 7 alone sent calm 2017 to "correction" (now needs both indexes under their 50-day). Conclusion: a display of market conditions, not a rule that moves money.
+
+## Signals-and-overlays style toolkit, our own rules (backtest50.mjs, 2026-12-04)
+
+LuxAlgo Signals & Overlays is closed source, so this tests OUR rules built from its public description: Smart Trail (ratcheting 2.5 ATR trail on closes), Trend Catcher (fast Kaufman adaptive average), Reversal Zones (EMA20 +- 2.5 ATR), Confirmation strong+ and normal, Contrarian bottom. Long side only, point-in-time S&P 500, next-open entry, 0.1% per side, one open trade per stock and signal, compared with every member stock-day above its 200-day average under the same exit. 120 cells (6 signals x 5 filters x 4 exits), so about 6 would pass |t| > 2 by chance. Parameters were fixed up front and not tuned.
+
+- **Confirmation normal (retracement ends in an uptrend):** no edge, slightly below control at every exit.
+- **Confirmation strong+ (Catcher turns up above the Trail) and Trail flips up:** the same kind of edge as the app's Supertrend flip. On the trail exit about +0.69% per trade with 38% wins against +0.19% for the control, but the edge is twice as big in the first half (+0.98%) as in the second (+0.34%). On short holds there is nothing.
+- **Contrarian bottom (close under the lower zone, RSI14 under 30):** +0.4% to +0.8% per trade, 49% to 57% wins, positive in both halves, t 4 to 7. This is an oversold bounce in the same family as the retired dip scan. Trades cluster in a few selloff weeks, so the t-stats are overstated, and it was not tested against the market-stress gate that the dip research found mattered.
+- **Overlay filters** (Trail up, Catcher up, ADX 25, above 200-day) changed almost nothing.
+- **Win rate:** nothing here gets near the 85% goal. Best cells are 50% to 57% wins at about +0.7%.
+- Conclusion: the overlays add no new edge beyond what Supertrend and the dip research already showed. Nothing is added to the app.
+
+## Contrarian bottom with a market-stress gate (backtest51.mjs, 2026-12-04)
+
+Same rules and setup as backtest50, now splitting the Contrarian bottom by market state (SPY 5-day return) and the 200-day average. 40 cells.
+
+- Without a gate the signal earned +0.3% to +0.8% per trade but was unstable between halves. Calm-market trades (SPY 5d above -1.5%) earned about +0.1% to +0.4% with 47% to 55% wins.
+- With SPY down 1.5% or more over 5 days: +0.9% to +1.05% per trade at 10 days, but about 0 in the first half and +1.5% to +1.9% in the second, so it rides a few selloff periods.
+- Most consistent cell: strong+ (RSI2 under 5) above the 200-day average with the gate open, 1.5 ATR stop and 3 ATR target within 10 days: +1.16% per trade, 53% wins, 236 trades, positive in both halves (+1.48%, +0.87%), t 3.3. Chosen after seeing 40 cells, so treat as unproven.
+- Shipped as an experimental scanner (CONTRARIAN, logged under its own strategy for live results) together with information-only chart overlays (worker/overlays.js: Smart Trail, Trend Catcher, Reversal Zones). The overlays are context only; backtest50 found no edge from them.
+
+## Support / resistance bounce (backtest52.mjs, 2026-12-07)
+
+Swing-pivot levels (5 bars each side, known 5 bars later), last 120 bars. Long: a bar tests support and closes back above it on an up bar. Short: the mirror at resistance. Same S&P 500 point-in-time setup, next-open entry, 0.1% cost per side. Filters: 200-day side, Supertrend, Smart Trail, 2+ touches. 56 cells, each compared with a same-exit, same-trend-side control.
+
+- **Long bounce: no edge.** Hold 5 days -0.06% (control -0.05%). Best cells are +0.1% to +0.3% per trade, only about +0.1% over the control, t about 2 (chance level for 56 cells), and the first half is better than the second. About 50% wins.
+- **Short rejection: loses money** (-0.5% to -0.6% per trade, 34% to 39% wins). It only looks "better than control" because shorts lose against the rising market.
+- **Trend filters and 2+ touches** changed almost nothing. Cells with t above 3, both halves positive and above the control: 0.
+- Conclusion: a plain support/resistance bounce is not a scanner. Nothing is added to the app. It could still be used as context on a chart (nearest level), like the overlays, but not as a reason to take a trade.
+
+## Confluence on the Supertrend entry (backtest53.mjs, 2026-12-07)
+
+Base: Supertrend flip with the ADX gate, exit under the Supertrend line, 476 trades (44.5% wins, +2.15% per trade, 40 days). Ten other signals checked on the flip day, each alone and by how many agree.
+
+- **Trail up and Catcher up are true on every flip** (476 of 476), so they are the same information as Supertrend, not a second opinion.
+- **More signals agreeing did not help:** 6-7 agree +2.62%, 8-10 agree +1.96%, all four overlay factors +1.25% (39.7% wins). The best overlay bucket was 3 of 4 (+3.41%), which is noise, not a rule.
+- **Nothing passed t > 2** across 10 single factors. Closest: ADX >= 25 (+4.34% vs +0.85%, t 2.0, positive in both halves), which only says stronger trends win more.
+- **Worse with a nearby support level** (+1.29% vs +3.01%, t -1.2), the opposite of the bounce idea.
+- **Hint, not a finding:** flips taken while SPY was below its 200-day average earned +9.05% (55% wins) but only 47 trades, t -2.4 for the SPY-up group; one of ten cells.
+- Conclusion: stacking overlay and level signals on top of Supertrend does not raise the win rate or the average. Nothing is added to the app.
+
+## Acting on a Supertrend flip before the close (backtest54.mjs, 2026-12-07)
+
+Hourly bars (Dec 2023 to Nov 2026, about 3 years, 333k stock-days). A provisional daily bar at 1:30pm or 3:30pm New York is run through the same Supertrend(10,3) step; if it flips up (ADX gate from the previous day) we enter at that price. Exit: a daily close under the Supertrend line. Baseline is the app's way: confirmed close, enter next open (336 trades, 43% wins, +2.14%).
+
+- **Acting early loses.** Every alert entered at the checkpoint price: 1:30pm -1.95% per trade (28% wins), 3:30pm -1.40% (32% wins). 25% to 30% of intraday flips are gone by the close, and those lose about -6% each (a day or two held).
+- **Even the ones that confirm are weak:** entering at 3:30pm earned +0.27%, at the next open +0.17%, against +2.14% for all confirmed flips.
+- **Why:** flips already showing at 3:30pm earned +0.18% (181 trades). Flips that only happened in the last half hour, a strong close, earned +4.43% with 50% wins (155 trades), positive in both halves (+3.03%, +6.91%). One split chosen after the fact, so treat as a hint. It fits the entry-timing evidence: the setups that win are the ones still strong at the close.
+- Conclusion: for Supertrend, do not alert before the daily close. Alert right after the close (flip confirmed), and test a "strong close" filter live before using it to rank.
+
+## Follow-through trigger price on a Supertrend flip (backtest55.mjs, 2026-12-07)
+
+Daily flip + ADX gate (476 flips). Instead of the next open, a buy-stop at a trigger for up to 5 sessions (cancelled if the trend flips back), same exit.
+
+- **Waiting for a breakout level made entries worse.** Flip-day high: filled 78%, +1.09% per trade vs +1.92% for the same flips bought at the next open (second half -0.40% vs +0.63%). Flip close + 0.5 ATR: +1.13% vs +2.21%. Flip close + 1 ATR: filled 54%, +0.87% vs +3.16%. Flip close + 0.25 ATR: +1.01% vs +1.59%.
+- **The flips a trigger never filled were weaker** (flip-day high: 30% wins, -1.11% per trade), but not weak enough to pay for buying higher.
+- **As an exit warning it also lost:** leaving at the close of session 5 when the flip-day high was never beaten cut the average from +2.15% to +1.66% (win rate 44.5% to 40.1%).
+- Conclusion: no price level "confirms" a flip. Buy the confirmed flip at the next open, as the app does. No trigger price or follow-through level is added to ideas. New flips already enter the ranked list on the next 15-minute scan (rules ranking); the AI shortlist re-ranks a changed list within about an hour.
+
+## Multi-timeframe: 4-hour idea with 1-hour entry, and 1-hour idea with 15-minute entry (backtest56.mjs, fetch_intraday_update.mjs, 2026-12-08)
+
+Question: instead of daily bars, read the idea on a higher intraday timeframe and work out the entry and exit on a lower one. Current S&P 500 (about 495 stocks), regular session, long side only. Hourly bars 2023-12-13 to 2026-12-08 (3 years, 4-hour bars built as 09:30-13:30 and 13:30-16:00); 5-minute bars 2026-08-18 to 2026-12-08 (73 trading days, 15-minute bars built from them). `fetch_intraday_update.mjs` tops the files up and merges, because Yahoo keeps only 60 days of 5-minute bars.
+
+Ideas on the idea timeframe's bar close: (flip) Supertrend(10,3) turns up; (dip) Supertrend up 5+ bars and RSI(2) crosses under 10. Entries on the lower timeframe, valid for 8 bars: next open; limit at the 20-EMA (needs a 0.03% trade-through); buy-stop over the last 4 bars' high; RSI(2) under 10. Exits with R = 2 ATR(14) of the lower timeframe: all out at 1R, all out at 2R, lower-timeframe Supertrend flips down, idea-timeframe Supertrend flips down (hard stop at -1R always; stop first when a bar touches both; on the bar of an intrabar fill only the stop counts). Costs 0.02% and 0.05% per side. Each trade is compared with 4 random stocks at the same timestamp given the same entry and exit (A), and with 4 random stocks already in an idea-timeframe uptrend and above their 20-EMA (B); differences averaged per day. 32 rows per idea, so only |t| near 3 deserves a second look.
+
+- **1-hour idea, 15-minute entry: nothing.** 4,057 flips and 5,792 dips; every row is at or below zero against random stocks (best +0.08%, t 0.7). Gross returns are negative on most rows (flip, next open, 1R: -0.08% per trade, 47.6% wins) and the stop is only 0.9% to 1.2%, so costs of 0.04% to 0.10% round trip take a large share. Only 73 days of data, one market stretch.
+- **4-hour idea, 1-hour entry, buying the next open: no edge.** 10,837 flips: +0.02% (t 0.5) against random on a 1R exit, 0.00% on 2R, -0.03% on the lower-timeframe Supertrend trail, -0.12% on the 4-hour trail. 15,631 dips: -0.04% to -0.06%, trail -0.04% to +0.00%. The flips make +0.06% to +0.30% per trade gross, but so do random stocks at the same moment.
+- **Break-out entries and RSI(2) entries lose** on 4-hour dips (-0.13% to -0.18% against random, t down to -3.2) and add nothing to flips.
+- **One lead: 4-hour flip, then a 1-hour limit at the 20-EMA.** 2,800 fills of 10,837 flips (26%). All out at 1R: 54.0% wins, +0.31% per trade gross (+0.27% after 0.02% per side, +0.21% after 0.05%); against random stocks +0.26% (t 3.4, 601 days), against matched uptrend stocks +0.18% (t 2.3). 2R: +0.58% gross, +0.27% vs random (t 2.4), +0.12% vs matched (t 1.0). Idea-timeframe trail: +0.83% gross, +0.33% vs random (t 1.7). Different random draws with 8 controls: +0.22% (t 3.3) and +0.20% (t 2.8); a stricter 0.1% trade-through: +0.22% (t 3.0), +0.21% (t 2.7); first and second halves both positive (+0.16% / +0.29%).
+  - **But it is not stable by year:** 2024 -0.06% to +0.06% (t under 0.6), 2025 +0.28% to +0.31% (t 2.2 to 2.8), 2026 +0.34% to +0.52% (t 2.3 to 2.4). Chosen as the best of 64 rows in this plan, so expect some of it to be selection. The first version of the test, which let a limit fill and the 1R target happen in the same bar, showed t 6.7: that was a simulator bias, removed above.
+  - Not tested: whether it adds anything over the daily Supertrend flip bought at the next open (the app's way), trading at 4 to 5 fills a day across the index, real limit-order fills on a broker, and survivorship (current members only).
+- **Decision (updated 2026-12-08, at the user's request):** the 4-hour flip plus 1-hour pullback limit is built as an experimental fifth scanner, `INTRADAY` ("4H idea, 1H entry", `worker/runtime.js` intradayInputs and buildIntradayScan, `scripts/check-intraday.mjs`). Entry: buy limit at the 1-hour 20-EMA as it stood when the 4-hour bar closed, valid for 8 hourly bars. Stop: 2 hourly ATRs under the entry (1R); targets +1R and +2R; closed by day 10 (only the 1R exit was the tested best, and the 1-hour Supertrend trail tested weakest). Picks are logged under their own strategy only once the limit has filled, so the existing Supertrend record and its daily-line exit are untouched. The 1-hour-idea / 15-minute-entry version showed nothing and is not built.
+- **Short side (added 2026-12-08, also at the user's request; `SIDE=short node backtest56.mjs A`):** the exact mirror (4-hour Supertrend flips down, sell-short limit at the 1-hour 20-EMA trading 0.03% up through it, stop 2 hourly ATRs above, targets below). It loses money. 2,904 fills from 10,891 flips: all out at 1R 48.6% wins, -0.05% gross and -0.09% per trade after 0.02% costs per side (-0.15% at 0.05%); 2R -0.05% net, 33.1% wins. Against random stocks given the same order and exit it is +0.09% (t 1.0) on 1R, +0.22% (t 1.9) on 2R and +0.28% (t 2.6) on the 1-hour Supertrend trail, but random shorts lose in a rising market, so that is a smaller loss, not a profit. By year against random on 1R: 2024 -0.09%, 2025 +0.23%, 2026 +0.56%. Next-open entries lose -0.17% to -0.63% net on every exit. The app carries the short as INTRADAY_SHORT evidence (n 2,904, 49% wins, -0.09% per trade, experimental) so the ranking caps its score at 40 and it sits at the bottom of the list; it is logged under the same INTRADAY strategy with direction SHORT. Judge it on live fills for 2 to 3 months.
+
+## Stock-selection rules on the Supertrend flip: minimum price and top N per sector (backtest57.mjs, 2026-12-08)
+
+Daily Supertrend flip with the ADX gate, exit under the Supertrend line, 0.1% per side, point-in-time S&P 500 members, 2006-2026, 2,072 trades (43.0% wins, +1.06% per trade). Rules applied at the signal date and compared with the trades they exclude. Price is the Yahoo adjusted close (adjusted for dividends too, so old prices read lower than they were; the 2016-2026 column is the fairer one). "Top N" ranks the stock inside its GICS sector by 50-day average dollar volume among that day's members, because market caps are not in the data.
+
+- **Minimum price does not help.** $50+: +1.07% (t 0.0 against the excluded), the excluded under-$50 trades earned +1.06%. $20+: +0.73% (t -2.6); the stocks under $20 earned +2.73%. $100+: +1.92% (t 1.7), but nearly all of it is 2016-2026 (+1.99%; only 58 trades in 2006-2015), so it is partly the date, not the price.
+- **Top N per sector does not help.** Sector sizes on signal dates: median 41, 90th percentile 62, max 79, so "top 100" excludes nothing and "top 50" excludes 106 trades (5%) that earned +3.43%, better than the rest (kept +0.94%, t -2.2). Top 30: +0.83%; top 20: +0.82%. Bigger is not better inside a sector: rank 1-10 +0.75%, 11-25 +0.93%, 26-50 +1.14%, 51+ +3.43% (106 trades).
+- **Whole-index size** (top 100 / 200 / 300 by dollar volume): +1.35% / +1.12% / +1.01%, none significant (t 0.5 / 0.2 / -0.4); the top 100 is better only in 2016-2026 (+1.90% vs +0.79% before).
+- **Combined $50+ and sector top 50:** +0.93%, below the base; the 2006-2015 half is negative (-0.25%).
+- **Today's universe:** 503 stocks scanned, 69 under $50 and 8 under $20; sectors hold 21 to 83 stocks (Industrials 83, Information Technology 76, Financials 76, Health Care 60 are the only ones over 50).
+- Conclusion: neither rule adds an edge to the daily Supertrend flip; the S&P 500 list is already a large-cap filter. Not tested: the intraday 4H/1H scanner (costs matter more there), market-cap ranks (no data), non-S&P stocks.
+
+## Liquidity floor on the 4H/1H scanner (backtest56.mjs with LIQ=1 and MINDV, 2026-12-08)
+
+Same hourly data and rules as the 4-hour idea / 1-hour entry test (about 495 current S&P 500 stocks, 2023-12 to 2026-12, 0.02% per side). Liquidity = average dollars traded per day over the previous 20 sessions (hourly close x volume), known at the signal. Floors of $50M, $100M, $200M, $400M and $800M a day, price floors of $20, $50 and $100, and fifths by liquidity (`LIQ=1`); then the best floors rerun with the random-stock controls held to the same floor (`MINDV=100e6|200e6|400e6`, 8 controls, new seed) so the signal is compared with equally liquid stocks.
+
+- **Most of the universe is liquid already:** the middle fifth of trades is $190M a day; the bottom fifth runs $3M to $118M and only 4% of fills come under $50M a day.
+- **Raw returns rise with liquidity on the pullback entry (long, 4-hour flip):** all out at 2R, net +0.54% for all 2,783 fills, +0.60% at $100M+ (2,372), +0.70% at $200M+ (1,561), +0.84% at $400M+ (799); 1R: +0.27%, +0.29%, +0.34%, +0.44%. Bottom fifth +0.25% (2R), top fifth +0.85%. Idea-timeframe trail: +0.79% all, +1.13% at $400M+.
+- **But the edge over random stocks does not rise:** with controls held to the same liquidity, 1R against random was +0.26% (t 3.4) with no floor, +0.17% (t 2.1) at $100M+, +0.14% (t 1.5) at $200M+, +0.07% (t 0.6) at $400M+; 2R +0.27% (t 2.4), +0.18%, +0.12%, -0.01%. The bigger raw returns belong to the stock group (big, volatile names, whose 1R is wider: the stop averages 2.4% at $400M+ against 1.6% in the bottom fifth), not to the signal. At $200M+ the year 2024 is -0.46% (t -2.2) against random.
+- **Price floors do nothing for the pullback entry** ($50+: +0.27% against +0.26% below, t 0.1), and hurt the next-open entry (stocks under $50 averaged +0.24% net on 1R against -0.02% above, t -3.7).
+- **4-hour dips:** no relation to liquidity or price (every row within 0.1% of the all-trades figure).
+- **Shorts:** the same tilt, small: all out at 2R, -0.06% for all, +0.18% at $400M+ (829 fills, t 2.2 against the rest) and +0.35% in the top fifth against -0.22% in the bottom, but still the same story of a smaller loss in a rising market, not a profit; 1R: -0.09% all, 0.00% at $400M+.
+- Conclusion: a liquidity floor is not a stock-selection edge for this scanner. It cannot hurt in the S&P 500 (a $100M a day floor drops 15% of fills and leaves the net at +0.29% against +0.27%), so it is reasonable as an execution guard for thin names, but it does not make the signal better. Not tested: bid-ask spreads (not in the data; costs are a flat 0.02% a side), market caps, and stocks outside the S&P 500.
+
+## Average-volume floor on the 4H/1H scanner, with the $50 price rule on (backtest56.mjs, MINPX=50, LIQ=1 / MINAV, 2026-12-08)
+
+Price of $50 or more is now a rule in the app (US stocks only). With it on, the long 4-hour flip / 1-hour pullback entry has 2,400 fills; net +0.27% on 1R and +0.55% on 2R, edge against random stocks of the same price +0.25% (t 3.3) and +0.27% (t 2.4). Average volume = shares traded per day over the previous 20 sessions.
+
+- Raw returns rise with volume: 2R net +0.10% in the lowest fifth (under 0.7M shares a day) to +0.98% in the highest (over 4M); 1R +0.10% to +0.48%. Floors: 0.5M +0.63%, 1M +0.70%, 2M +0.85%, 4M +0.98% (2R).
+- The edge over random stocks held to the same price and volume does not follow: 0.5M shares/day, 1R +0.23% (t 3.0), 2R +0.31% (t 2.8); 1M, +0.21% (t 2.3) and +0.24% (t 2.0); 2M, +0.04% (t 0.3) and +0.03% (t 0.2). Higher volume picks bigger, more volatile stocks (stop 2.5% against 1.7%), which earn more in R terms for any entry.
+- Dips: no relation. Shorts: lose money at every volume level (all-out at 2R: -0.39% at 1M+, -0.48% at 2M+).
+- Conclusion: a volume floor adds no edge. A floor near 0.5M shares a day drops only 12% of fills and keeps the edge, so it is safe as an execution guard; a high floor (2M+) removes the edge.

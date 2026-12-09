@@ -1,0 +1,20 @@
+Stock-days checked: 332999
+App way: confirmed close, enter next open    n= 336 win  43.2% avg   2.14% days  38 | before 2025-06   1.51% n211  after   3.21% n125
+
+--- alert at 1:30pm New York ---
+alerts 343, still flipped at the close 239 (70% hold up)
+Act on EVERY alert, enter at 1:30pm price    n= 343 win  28.0% avg  -1.95% days  25 | before 2025-06  -2.40% n193  after  -1.39% n150
+  only the ones that confirmed, enter 1:30pm n= 239 win  37.7% avg  -0.14% days  35 | before 2025-06  -0.32% n130  after   0.07% n109
+  same ones, enter next open (app way)       n= 214 win  34.6% avg  -0.47% days  35 | before 2025-06  -0.46% n130  after  -0.48% n84
+  the ones that did NOT confirm              n= 104 win   5.8% avg  -6.12% days   1 | before 2025-06  -6.67% n63  after  -5.27% n41
+
+--- alert at 3:30pm New York ---
+alerts 372, still flipped at the close 280 (75% hold up)
+Act on EVERY alert, enter at 3:30pm price    n= 372 win  31.7% avg  -1.40% days  27 | before 2025-06  -2.02% n209  after  -0.61% n163
+  only the ones that confirmed, enter 3:30pm n= 280 win  39.6% avg   0.27% days  36 | before 2025-06   0.12% n149  after   0.44% n131
+  same ones, enter next open (app way)       n= 256 win  37.5% avg   0.17% days  36 | before 2025-06   0.14% n149  after   0.21% n107
+  the ones that did NOT confirm              n=  92 win   7.6% avg  -6.50% days   1 | before 2025-06  -7.33% n60  after  -4.93% n32
+
+--- confirmed daily flips, split by whether the 3:30pm checkpoint already showed them ---
+seen at 3:30pm (app way, next open)          n= 181 win  37.0% avg   0.18% days  36 | before 2025-06   0.17% n112  after   0.20% n69
+NOT seen: flipped in the last half hour      n= 155 win  50.3% avg   4.43% days  41 | before 2025-06   3.03% n99  after   6.91% n56

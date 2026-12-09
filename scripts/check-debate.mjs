@@ -13,7 +13,7 @@ const code = `const round=(v,d=2)=>Math.round(v*10**d)/10**d;const WORKERS_AI_RA
 function parseModelJson(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}
 const cleanError=e=>String(e);\n${stateFor}\n${source.slice(start, end)}\nexport { debateFacts, runDebate, verifyDebateClaims };`;
 const { debateFacts, runDebate, verifyDebateClaims } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
-const item = { symbol: "MPC", direction: "LONG", tag: "Sharp dip", alignment_score: 70, stop_pct: 11.5, rr_t1: 0.5, from_entry_atr: 0.2, age_days: 1, volume_ratio: null, atr_pct: 3.1, crowded: true,
+const item = { symbol: "MPC", direction: "LONG", tag: "Pattern", alignment_score: 70, stop_pct: 11.5, rr_t1: 0.5, from_entry_atr: 0.2, age_days: 1, volume_ratio: null, atr_pct: 3.1, crowded: true,
   evidence: { ev_pct: 1.14, win_rate_pct: 72, n: 1010, experimental: false }, filing: { earnings_in_days: 5, earnings_confirmed: true, cautions: [] } };
 const facts = debateFacts(item, "DOWN");
 assert.equal(facts.volume_ratio, undefined, "A missing figure must not become a fact");

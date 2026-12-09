@@ -1,0 +1,48 @@
+Base: Supertrend flip + ADX gate, exit under the Supertrend line.
+ALL flips                          n= 476 win  44.5% avg   2.15% days  40          | half1   2.89% n248 half2   1.34% n228
+
+--- each factor alone: with it vs without it (t = with vs without) ---
+trail: WITH                        n= 476 win  44.5% avg   2.15% days  40 t   n/a | half1   2.89% n248 half2   1.34% n228
+trail: without                     n=   0 win   n/a% avg    n/a% days n/a          | half1    n/a% n0 half2    n/a% n0
+catcher: WITH                      n= 476 win  44.5% avg   2.15% days  40 t   n/a | half1   2.89% n248 half2   1.34% n228
+catcher: without                   n=   0 win   n/a% avg    n/a% days n/a          | half1    n/a% n0 half2    n/a% n0
+notStretch: WITH                   n= 392 win  44.4% avg   2.34% days  39 t   0.7 | half1   2.58% n202 half2   2.09% n190
+notStretch: without                n=  84 win  45.2% avg   1.25% days  41          | half1   4.28% n46 half2  -2.42% n38
+support: WITH                      n= 238 win  40.3% avg   1.29% days  39 t  -1.2 | half1   2.29% n110 half2   0.42% n128
+support: without                   n= 238 win  48.7% avg   3.01% days  40          | half1   3.37% n138 half2   2.52% n100
+above200: WITH                     n= 326 win  44.2% avg   2.10% days  39 t  -0.1 | half1   2.25% n170 half2   1.92% n156
+above200: without                  n= 150 win  45.3% avg   2.27% days  42          | half1   4.28% n78 half2   0.08% n72
+spyUp: WITH                        n= 429 win  43.4% avg   1.39% days  38 t  -2.4 | half1   2.24% n230 half2   0.41% n199
+spyUp: without                     n=  47 win  55.3% avg   9.05% days  49          | half1  11.23% n18 half2   7.69% n29
+adx25: WITH                        n= 177 win  45.8% avg   4.34% days  42 t   2.0 | half1   3.49% n105 half2   5.59% n72
+adx25: without                     n= 299 win  43.8% avg   0.85% days  38          | half1   2.45% n143 half2  -0.62% n156
+volume: WITH                       n= 285 win  47.0% avg   2.57% days  42 t   0.7 | half1   4.88% n141 half2   0.30% n144
+volume: without                    n= 191 win  40.8% avg   1.53% days  35          | half1   0.28% n107 half2   3.12% n84
+rsiMid: WITH                       n= 413 win  43.1% avg   1.97% days  39 t  -0.7 | half1   2.69% n216 half2   1.18% n197
+rsiMid: without                    n=  63 win  54.0% avg   3.32% days  43          | half1   4.26% n32 half2   2.35% n31
+nearHigh: WITH                     n= 255 win  43.5% avg   1.67% days  38 t  -0.7 | half1   2.59% n139 half2   0.56% n116
+nearHigh: without                  n= 221 win  45.7% avg   2.70% days  41          | half1   3.28% n109 half2   2.15% n112
+
+--- by how many of the 10 factors agree ---
+0-3 agree                          n=   0 win   n/a% avg    n/a% days n/a t   n/a | half1    n/a% n0 half2    n/a% n0
+4-5 agree                          n=  31 win  35.5% avg  -0.23% days  36 t  -1.0 | half1   2.68% n19 half2  -4.84% n12
+6-7 agree                          n= 240 win  47.5% avg   2.62% days  41 t   0.4 | half1   3.25% n117 half2   2.02% n123
+8-10 agree                         n= 205 win  42.4% avg   1.96% days  38 t  -0.1 | half1   2.56% n112 half2   1.24% n93
+
+--- cumulative: at least N agree ---
+>= 4 agree                         n= 476 win  44.5% avg   2.15% days  40 t   n/a | half1   2.89% n248 half2   1.34% n228
+>= 5 agree                         n= 471 win  44.8% avg   2.20% days  40 t   0.8 | half1   3.00% n245 half2   1.34% n226
+>= 6 agree                         n= 445 win  45.2% avg   2.31% days  40 t   1.1 | half1   2.91% n229 half2   1.68% n216
+>= 7 agree                         n= 364 win  42.6% avg   2.11% days  39 t  -0.1 | half1   2.67% n188 half2   1.50% n176
+>= 8 agree                         n= 205 win  42.4% avg   1.96% days  38 t  -0.2 | half1   2.56% n112 half2   1.24% n93
+
+--- the app's own overlay factors only (trail + catcher + notStretch + support) ---
+0 of 4 overlay factors             n=   0 win   n/a% avg    n/a% days n/a          | half1    n/a% n0 half2    n/a% n0
+1 of 4 overlay factors             n=   0 win   n/a% avg    n/a% days n/a          | half1    n/a% n0 half2    n/a% n0
+2 of 4 overlay factors             n=  60 win  45.0% avg   1.11% days  41          | half1   3.14% n35 half2  -1.73% n25
+3 of 4 overlay factors             n= 202 win  49.5% avg   3.41% days  40          | half1   3.88% n114 half2   2.80% n88
+4 of 4 overlay factors             n= 214 win  39.7% avg   1.25% days  39          | half1   1.67% n99 half2   0.89% n115
+all 4 overlay factors              n= 214 win  39.7% avg   1.25% days  39 t  -1.1 | half1   1.67% n99 half2   0.89% n115
+
+Trials: 10 single factors + 4 count buckets + 5 cumulative + 6 overlay rows. Expect about 1 with |t| > 2 by chance.
+Single factors with t > 2: none

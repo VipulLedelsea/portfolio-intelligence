@@ -146,7 +146,7 @@ struct DiscoveryResponse: Decodable, Sendable {
     let marketTrends: [MarketTrend]?
     let allMarketTrends: [MarketTrend]?
     let recentSetups: [RecentSetup]?
-    let dipScan: DipScan?
+    let toolkitScan: ToolkitScan?
     let patternScan: PatternScan?
     let ranking: RankedIdeas?
     let autoRefresh: Bool?
@@ -356,6 +356,43 @@ struct RankedIdea: Decodable, Identifiable, Hashable, Sendable {
     let lorentzian: LorentzianReading?
     /// Information only: classic chart patterns the stock is making (forming or just broken out). Absent on older server data.
     let chartPatterns: [ChartPatternReading]?
+    /// Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the chart. Absent on older server data.
+    let overlays: SignalOverlays?
+}
+
+/// One value of an overlay line on a given day (`up` is set on the Smart Trail only).
+struct OverlayPoint: Decodable, Hashable, Sendable {
+    let d: String
+    let v: Double
+    let up: Bool?
+}
+
+/// A marker on a day: CONFIRM_UP, CONFIRM_DOWN, BOTTOM or TOP.
+struct OverlayMarker: Decodable, Hashable, Sendable {
+    let d: String
+    let kind: String
+}
+
+struct OverlayState: Decodable, Hashable, Sendable {
+    let trail: String
+    let trailDays: Int
+    let catcher: String
+    let zone: String
+}
+
+/// Our own trend overlays (worker/overlays.js): a ratcheting trail, an adaptive average and two reversal bands. Backtests found no edge from them.
+struct SignalOverlays: Decodable, Hashable, Sendable {
+    let trail: [OverlayPoint]
+    let catcher: [OverlayPoint]
+    let upper: [OverlayPoint]
+    let lower: [OverlayPoint]
+    let markers: [OverlayMarker]
+    let state: OverlayState
+    /// One plain line on where the stock stands against its overlays.
+    var summary: String {
+        let zone = state.zone == "OVERSOLD" ? "stretched under its lower band" : state.zone == "OVERBOUGHT" ? "stretched over its upper band" : "inside its bands"
+        return "Trail \(state.trail.lowercased()) for \(state.trailDays) \(state.trailDays == 1 ? "day" : "days"), trend line \(state.catcher.lowercased()), price \(zone)."
+    }
 }
 
 /// One chart pattern found on a stock's daily bars. `lines` are the trendlines or levels to draw, with dates so they map onto the candles.
@@ -457,7 +494,9 @@ enum PlainWords {
     static func setup(strategy: String, long: Bool) -> String? {
         switch strategy.uppercased() {
         case let s where s.hasPrefix("SUPERTREND"): long ? "Uptrend that is getting stronger." : "Downtrend that is getting stronger."
-        case let s where s.contains("DIP"): "A dip in a stock that is in an uptrend, while the market is under stress."
+        case let s where s.hasPrefix("TOOLKIT"): "The trend line turned up above a rising trailing stop. Our own trend toolkit."
+        case let s where s.hasPrefix("INTRADAY"): long ? "The 4-hour trend turned up; the entry is a buy limit at the 1-hour 20-EMA. Experimental scan." : "The 4-hour trend turned down; the entry is a sell-short limit at the 1-hour 20-EMA. Experimental scan; shorts lost money in testing."
+        case let s where s.hasPrefix("CONTRARIAN"): "A stretched drop in a stock still above its 200-day average, bought only while the market is under stress. Experimental scan."
         case let s where s.hasPrefix("PATTERN"): long ? "Broke out upward on a strong day. Experimental scan." : "Broke down on a weak day. Experimental scan."
         default: nil
         }
@@ -501,9 +540,6 @@ extension RankedIdea {
         if s.hasPrefix("SUPERTREND") {
             good.append(isLong ? "The stock has been rising on the daily chart" : "The stock has been falling on the daily chart")
             good.append("The move is gaining strength")
-        } else if s.contains("DIP") {
-            good.append("The stock is in an uptrend and has dipped")
-            good.append("The market is under stress, which is when dips paid off in testing")
         }
         if inBuyRange { good.append("The price is still near the signal") }
         if !isOld, ageDays != nil { good.append("The signal is fresh") }
@@ -523,6 +559,42 @@ extension RankedIdea {
 }
 
 /// The third scanner mode (experimental): candlestick patterns on a breakout or breakdown day.
+/// The trend toolkit scan: the Trend Catcher turned up above a rising Smart Trail (our own rules; long only).
+struct ToolkitScan: Decodable, Sendable {
+    let available: Bool
+    let reason: String?
+    let scanned: Int?
+    let longCount: Int?
+    let candidates: [ToolkitPick]?
+    let method: String?
+}
+
+struct ToolkitPick: Decodable, Identifiable, Hashable, Sendable {
+    var id: String { symbol }
+    let symbol: String
+    let company: String
+    let sector: String
+    let currencySymbol: String?
+    let priceDecimals: Int?
+    let price: Double
+    let signalClose: Double
+    let signalAsOf: String
+    let ageBars: Int
+    let dailyAdx: Double
+    let aboveSma200: Bool
+    let score: Double
+    let label: String
+    let atr14Pct: Double
+    let stopPrice: Double
+    let target1: Double
+    let target2: Double
+    let horizonTradingDays: Int
+    let trail: Double
+    let catcher: Double
+    let bars: [DailyBar]?
+    let overlays: SignalOverlays?
+}
+
 struct PatternScan: Decodable, Sendable {
     let available: Bool
     let reason: String?
@@ -561,49 +633,6 @@ struct PatternPick: Decodable, Identifiable, Hashable, Sendable {
     let target2: Double
     let failureLevel: Double
     let horizonTradingDays: Int
-    let referenceLines: [ReferenceLine]?
-    let bars: [DailyBar]?
-}
-
-/// The second scanner mode: dips inside an uptrend, shown only while the market is under stress.
-struct DipScan: Decodable, Sendable {
-    let available: Bool
-    let reason: String?
-    let gate: DipGate?
-    let scanned: Int?
-    let dipCount: Int?
-    let candidates: [DipPick]?
-    let waiting: [DipPick]?
-    let method: String?
-}
-
-struct DipGate: Decodable, Sendable {
-    let open: Bool
-    let spy5DPct: Double?
-    let breadthPct: Double
-    let headline: String
-    let note: String
-}
-
-struct DipPick: Decodable, Identifiable, Hashable, Sendable {
-    var id: String { symbol }
-    let symbol: String
-    let company: String
-    let sector: String
-    let currencySymbol: String?
-    let priceDecimals: Int?
-    let price: Double
-    let signalClose: Double
-    let rsi2: Double
-    let return3DPct: Double
-    let aboveSma200Pct: Double
-    let sharp: Bool
-    let score: Double
-    let label: String
-    let atr14Pct: Double
-    let stopPrice: Double
-    let target1: Double
-    let target2: Double
     let referenceLines: [ReferenceLine]?
     let bars: [DailyBar]?
 }
@@ -786,7 +815,7 @@ struct TrackRecordResponse: Decodable, Sendable {
     let since: String?
     let horizonTradingDays: Int?
     let summary: TrackRecordSummary?
-    /// One summary per scanner (Supertrend, dip scan, and dips seen while the market gate was closed), so they can be compared.
+    /// One summary per scanner (Supertrend and pattern), so they can be compared.
     let strategies: [TrackRecordStrategy]?
     /// Results grouped by the bull-versus-bear debate's lean, and what the graded picks have in common.
     let debate: [TrackRecordStrategy]?
@@ -922,7 +951,7 @@ struct Holding: Decodable, Identifiable, Sendable {
     let previousAction: String?
     let actionSince: String?
     let lastEntry: LastEntry?
-    /// Advisory profit lock on Supertrend-exit positions: armed by a daily close 3% over the buy price, set 1% over it. Absent on older payloads and on dip or pattern buys.
+    /// Advisory profit lock on Supertrend-exit positions: armed by a daily close 3% over the buy price, set 1% over it. Absent on older payloads and on pattern buys.
     let profitLock: ProfitLock?
     /// "LONG" or "SHORT". Absent on older payloads, which are longs.
     let direction: String?
