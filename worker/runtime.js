@@ -111,9 +111,16 @@ const memoryCache = new Map();
 const accessCache = new Map();
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const round = (value, digits = 3) => Number(Number(value).toFixed(digits));
+// Same result as Number(x.toFixed(digits)), without building a string when x already is its own rounding: k / 10^digits is the double nearest the decimal, so x === k / 10^digits
+// means toFixed(digits) prints that decimal and Number() gives x back. Zero and non-finite values take the slow path so -0 and NaN behave as before.
+const POW10 = [1, 10, 100, 1000, 10000, 100000, 1000000];
+const round = (value, digits = 3) => {
+  const x = Number(value), p = POW10[digits];
+  if (p !== undefined && x !== 0) { const r = Math.round(x * p) / p; if (r === x) return x; }
+  return Number(x.toFixed(digits));
+};
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-const numeric = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+const numeric = value => { const x = typeof value === "number" ? value : Number(value); return Number.isFinite(x) ? x : 0; };
 
 function json(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -529,7 +536,16 @@ async function loadUniverse() {
 // Building an Intl.DateTimeFormat is one of the most expensive things a request can do (the first one in a fresh
 // Worker loads the locale data), so each kind is built once per time zone and reused.
 const clockFormatters = new Map(), dayFormatters = new Map();
+const clockMemo = new Map();
 function marketClock(tz, instant) {
+  // The parts only change once a minute, and a scan calls this about a thousand times, so the last answer per zone and minute is kept.
+  const minute = Math.floor(instant.getTime() / 60000), memo = clockMemo.get(tz);
+  if (memo && memo.minute === minute) return memo.parts;
+  const parts = marketClockUncached(tz, instant);
+  clockMemo.set(tz, { minute, parts });
+  return parts;
+}
+function marketClockUncached(tz, instant) {
   let formatter = clockFormatters.get(tz);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -696,16 +712,18 @@ function standardDeviation(values) {
 // Entry timing uses 4-hour bars built from completed hourly bars: backtests on 41 liquid stocks showed 4h
 // Supertrend (10, 3) with the best profit factor and stable results across halves, while 30m and below lost money.
 // Each market day splits into chunks of four hourly bars (US: 09:30-13:30 and 13:30-16:00).
+const dayKeyMemo = new Map();
 function aggregateEntryBars(hourly, size, market) {
   const parts = marketClock(market.tz, new Date());
   const today = `${parts.year}-${parts.month}-${parts.day}`;
   const dayClosed = Number(parts.hour) * 60 + Number(parts.minute) >= market.dailyCloseMinutes;
   const dayFormat = marketDayFormatter(market.tz);
+  let dayKeys = dayKeyMemo.get(market.tz); if (!dayKeys) { dayKeys = new Map(); dayKeyMemo.set(market.tz, dayKeys); } if (dayKeys.size > 6000) dayKeys.clear();
   const days = new Map();
   for (const bar of hourly) {
     const begins = Date.parse(bar.date);
     if (!Number.isFinite(begins)) continue;
-    const key = dayFormat.format(new Date(begins));
+    let key = dayKeys.get(begins); if (key === undefined) { key = dayFormat.format(new Date(begins)); dayKeys.set(begins, key); }
     if (!days.has(key)) days.set(key, []);
     days.get(key).push(bar);
   }
@@ -865,7 +883,7 @@ function chartLabelInputs(daily) {
   const hi = (i, j) => { let m = -Infinity; for (let k = i; k <= j; k++) if (h[k] > m) m = h[k]; return m; };
   const lo = (i, j) => { let m = Infinity; for (let k = i; k <= j; k++) if (l[k] < m) m = l[k]; return m; };
   const pivotLows = [], pivotHighs = [];
-  for (let i = 3; i < n - 3; i++) {
+  for (let i = Math.max(3, n - 46); i < n - 3; i++) {   // the detector reads pivots only from the last 43 bars (t - 40 for t as far back as n - 3)
     let isLow = true, isHigh = true;
     for (let k = 1; k <= 3; k++) {
       if (!(l[i] < l[i - k] && l[i] < l[i + k])) isLow = false;
