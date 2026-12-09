@@ -62,6 +62,15 @@ assert.equal(scan.candidates.length, 20);
 assert.equal(rt.scoreIntraday(snapshot("DONE", { price: 130 }), {}), null, "price already past target 1");
 assert.equal(rt.scoreIntraday(snapshot("GONE", { price: 100 }), {}), null, "price already under the stop");
 assert.equal(rt.scoreIntraday(snapshot("NONE", { intraday: null }), {}), null);
+// a filled idea is listed only while fresh: up to 3 hourly bars after the fill bar, then it leaves the list
+const quiet = (i) => bar(51 + i, f0.entry + 0.3, f0.entry + 0.6, f0.entry - 0.2, f0.entry + 0.4);
+const aged = n => { const rows = [...rows0, filled]; for (let i = 0; i < n; i++) rows.push(quiet(i)); return rt.intradayInputs(rows, st); };
+assert.equal(aged(0).bars_since_fill, 1 - 1, "fill bar is the latest bar"); assert.equal(aged(3).bars_since_fill, 3);
+const live = inputs => rt.scoreIntraday(snapshot("AGE", { intraday: inputs, price: f0.entry + 0.3 }), {});
+assert.ok(live(aged(0)) && /latest hourly bar/.test(live(aged(0)).label), "a fresh fill is listed");
+assert.ok(live(aged(3)) && /3 hourly bars ago/.test(live(aged(3)).label), "a fill 3 bars old is still listed");
+assert.equal(live(aged(4)), null, "a fill 4 bars old leaves the list");
+assert.ok(live(rt.intradayInputs(rows0, st)), "a waiting order is unaffected");
 const ranking = rt.buildRanking({ candidates: [], toolkitScan: null, intradayScan: scan, contrarianScan: null, patternScan: null, snapshots: snaps, trend: { trend_state: "UP" }, marketId: "US" });
 const item = ranking.items.find(i => i.strategy === "INTRADAY");
 assert.ok(item, "an INTRADAY idea reaches the ranking");

@@ -737,6 +737,9 @@ function aggregateEntryBars(hourly, size, market) {
 // per trade after costs and about +0.2% over random stocks given the same order and exit (t 3 to 3.4), but 2024 showed nothing and the best row of 64 was
 // chosen after the fact, so it is logged under its own strategy to be judged live. The short mirror is included below and lost money.
 const INTRADAY_WAIT_BARS = 8, INTRADAY_TRADE_THROUGH = 0.0003, INTRADAY_STOP_ATR = 2;
+// A filled order is listed as an idea only while it is fresh: up to this many completed hourly bars after the fill bar. A trade that filled days ago and has hit neither
+// stop nor target stays open in the backtest, but it is not something to enter now, so it leaves the idea list (its fill was already logged to the track record).
+const INTRADAY_FILLED_LISTED_BARS = 3;
 // A 4-hour flip DOWN is mirrored: a sell-short limit at the hourly 20-EMA (it fills when price trades 0.03% up through it, or a bar opens at or over it),
 // the stop 2 hourly ATRs ABOVE the entry, targets 1R and 2R below. The short mirror lost money in the same backtest (48.6% wins, about -0.09% per trade after
 // costs; better than random shorts by about +0.1% to +0.3% only because shorts lose in a rising market, and negative in 2024), so it carries that evidence.
@@ -776,7 +779,7 @@ function intradayInputs(hourly, supertrend) {
     direction, status: fillIndex >= 0 ? "FILLED" : "WAITING",
     limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4),
     signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : INTRADAY_WAIT_BARS - waited,
-    fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, last_hourly_at: rows[n - 1].date,
+    fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, bars_since_fill: fillIndex >= 0 ? n - 1 - fillIndex : null, last_hourly_at: rows[n - 1].date,
   };
 }
 
@@ -1604,17 +1607,18 @@ function scoreIntraday(snapshot, metadata = {}) {
   const t = snapshot.intraday;
   if (!t || !(t.entry > 0) || !(snapshot.price > 0)) return null;
   const short = t.direction === "SHORT";
+  if (t.status === "FILLED" && !(t.bars_since_fill <= INTRADAY_FILLED_LISTED_BARS)) return null;   // filled too long ago to enter now
   if (short ? snapshot.price >= t.stop || snapshot.price <= t.target_1 : snapshot.price <= t.stop || snapshot.price >= t.target_1) return null;
   const adx = numeric(snapshot.daily_adx?.value) || 0, dailyAligned = snapshot.daily_supertrend?.direction === t.direction, adxOk = adx >= 20 && Boolean(snapshot.daily_adx?.rising);
   const score = round(clamp(58 + (dailyAligned ? 5 : 0) + (adxOk ? 5 : 0) + (t.status === "WAITING" ? 2 : 0), 0, 100), 1);
   const order = short ? "sell-short limit" : "buy limit", turned = short ? "down" : "up";
   const label = t.status === "WAITING"
     ? `4-hour Supertrend turned ${turned}; ${order} at the 1-hour 20-EMA, ${t.bars_left} hourly bar${t.bars_left === 1 ? "" : "s"} left`
-    : `4-hour Supertrend turned ${turned}; the 1-hour 20-EMA limit filled and the trade is open`;
+    : `4-hour Supertrend turned ${turned}; the 1-hour 20-EMA limit filled ${t.bars_since_fill === 0 ? "in the latest hourly bar" : `${t.bars_since_fill} hourly bar${t.bars_since_fill === 1 ? "" : "s"} ago`} and the trade is open`;
   return {
     symbol: snapshot.symbol, company: metadata.company || snapshot.symbol, sector: metadata.sector || "Unknown", direction: t.direction,
     currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
-    price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_left: t.bars_left,
+    price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
     stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, horizon_trading_days: 10,
