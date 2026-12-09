@@ -307,7 +307,7 @@ const fetchLog = [];
 function series(count, stepSeconds, endSeconds, base) {
   const rows = Array.from({ length: count }, (_, index) => {
     const mid = base * (1 + index * 0.0004 + Math.sin(index / 5) * 0.004);
-    return { time: endSeconds - (count - 1 - index) * stepSeconds, open: mid * 0.9995, high: mid * 1.003, low: mid * 0.997, close: mid, volume: base > 50 ? 1000 + index : 0 };
+    return { time: endSeconds - (count - 1 - index) * stepSeconds, open: mid * 0.9995, high: mid * 1.003, low: mid * 0.997, close: mid, volume: base > 50 ? 2000000 + index : 0 };
   });
   return rows;
 }
