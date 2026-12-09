@@ -977,6 +977,7 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
     chart_daily: daily.slice(-60).map(bar => ({ d: String(bar.date).slice(0, 10), o: bar.open, h: bar.high, l: bar.low, c: bar.close })),
     signal_atr_14: round(signalAtr14, 4),
     signal_atr_14_pct: round(signalAtr14 / price * 100, 3),
+    avg_volume_20d: hasVolume ? Math.round(mean(volumes.slice(-20))) : null,
     volume_ratio_5d_to_20d: hasVolume ? round(recentVolume / baseVolume, 3) : 1,
     market_time: quote?.venue_last_trade_time || signal.at(-1)?.date || daily.at(-1)?.date,
     fetched_at: new Date().toISOString(),
@@ -2892,6 +2893,21 @@ async function logAdvisorVerdicts(env, ranking, stored, marketId = "US") {
   return verdicts.length;
 }
 
+// Stock-selection rule (set by the owner): a US stock must trade at $50 or more to appear in any scanner or the ranking. Applied after the market trend and breadth
+// are read, so those still use the whole universe; a stock someone holds or analyzes by name is not affected. Backtests (research/pattern-backtest/README.md, backtest56
+// and backtest57) found a price floor neither helps nor hurts the Supertrend flip or the 4-hour / 1-hour scanner, so this is a quality rule, not a tested edge.
+// A second rule, also set by the owner: average volume of at least 1 million shares a day over the last 20 sessions (backtest56: a floor near 0.5M keeps the edge, 2M removes it).
+const MIN_STOCK_PRICE_USD = 50, MIN_AVG_VOLUME_SHARES = 1000000;
+function applyPriceFloor(snapshots, marketId) {
+  const out = { price: 0, volume: 0 };
+  if (marketId !== "US") return out;
+  for (const [symbol, snapshot] of [...snapshots]) {
+    if (!(numeric(snapshot.price) >= MIN_STOCK_PRICE_USD)) { snapshots.delete(symbol); out.price += 1; }
+    else if (!(numeric(snapshot.avg_volume_20d) >= MIN_AVG_VOLUME_SHARES)) { snapshots.delete(symbol); out.volume += 1; }
+  }
+  return out;
+}
+
 async function discover(market = MARKETS.US, env = {}, previous = null) {
   const records = market.universe || await loadUniverse();
   const metadata = new Map(records.map(record => [record.symbol, record]));
@@ -2905,6 +2921,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   for (const symbol of indexSymbols) snapshots.delete(symbol);
   const trends = indexes.map((info, position) => marketTrend(info, indexSnapshots.get(info.symbol), snapshots, position === 0, market.id)).filter(Boolean);
   if (market.id === "US" && trends[0]) { try { trends[0].outlook = marketOutlook(DAILY_OHLC.get("US:SPY"), DAILY_OHLC.get("US:QQQ")); } catch { trends[0].outlook = null; } }
+  const floorCuts = applyPriceFloor(snapshots, market.id);
   const allCandidates = [...snapshots.entries()].map(([symbol, snapshot]) => scoreCandidate(snapshot, metadata.get(symbol))).sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
   const toolkitScan = market.id === "US" ? buildToolkitScan(snapshots, metadata) : null;
   const intradayScan = market.id === "US" ? buildIntradayScan(snapshots, metadata) : null;
@@ -2942,6 +2959,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     market_data_source: market.provider === "robinhood" ? "Robinhood" : "Market data provider",
     auto_refresh: market.auto,
     universe_size: symbols.length,
+    price_floor: market.id === "US" ? { minimum_usd: MIN_STOCK_PRICE_USD, excluded: floorCuts.price, minimum_avg_volume: MIN_AVG_VOLUME_SHARES, excluded_volume: floorCuts.volume } : null,
     successful: allCandidates.length,
     candidates: candidates.slice(0, 20),
     long_candidates: longCandidates.slice(0, 20),
@@ -2959,7 +2977,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     daily_conflict_count: lateCandidates.filter(candidate => candidate.entry_status === "DAILY_CONFLICT").length,
     regime_filtered_count: lateCandidates.filter(candidate => candidate.entry_status === "WEAK_TREND_REGIME").length,
     errors,
-    method: "Regime-aware hybrid screen: confirmed daily Supertrend (10, 3) sets direction, daily ADX (14) must be at least 20 and rising versus five sessions ago, then confirmed 4-hour Supertrend finds the entry.",
+    method: "Regime-aware hybrid screen: confirmed daily Supertrend (10, 3) sets direction, daily ADX (14) must be at least 20 and rising versus five sessions ago, then confirmed 4-hour Supertrend finds the entry." + (market.id === "US" ? ` US stocks priced under $${MIN_STOCK_PRICE_USD} or averaging under ${MIN_AVG_VOLUME_SHARES / 1e6} million shares a day are not scanned.` : ""),
     next_step: "Countertrend, weak-regime, late, extended, and weakening setups cannot rank as new entries. In TradingView, confirm the daily direction and trend strength first, then use the 4H chart with ATR length 10 and factor 3 for timing.",
     read_only: true,
     order_submission_supported: false,

@@ -23,7 +23,8 @@ function aggregate(rows, m) { const out = [], last = []; let key = null, cur = n
   rows.forEach((r, i) => { const k = r[0].slice(0, 10) + Math.floor(mins(r[0]) / m); if (k !== key) { cur = [r[0], r[1], r[2], r[3], r[4], 0]; out.push(cur); last.push(i); key = k; }
     cur[2] = Math.max(cur[2], r[2]); cur[3] = Math.min(cur[3], r[3]); cur[4] = r[4]; cur[5] += r[5]; last[last.length - 1] = i; });
   return { out, last }; }
-function prep(rows) { const n = rows.length, d = [], o = [], h = [], l = [], c = []; for (const r of rows) { d.push(r[0]); o.push(r[1]); h.push(r[2]); l.push(r[3]); c.push(r[4]); }
+function prep(rows) { const n = rows.length, d = [], o = [], h = [], l = [], c = [], v = []; for (const r of rows) { d.push(r[0]); o.push(r[1]); h.push(r[2]); l.push(r[3]); c.push(r[4]); v.push(r[5] || 0); }
+  const per = CFG.base ? 26 : 7, win = 20 * per, dv = new Array(n).fill(NaN), av = new Array(n).fill(NaN); { let sum = 0, sv = 0; for (let i = 0; i < n; i++) { sum += c[i] * v[i]; sv += v[i]; if (i >= win) { sum -= c[i - win] * v[i - win]; sv -= v[i - win]; } if (i >= win - 1) { dv[i] = sum / win * per; av[i] = sv / win * per; } } }   // dv: average dollars traded per day; av: average shares traded per day   // average dollars traded per day over the last 20 sessions
   const tr = h.map((x, i) => i ? Math.max(x - l[i], Math.abs(x - c[i - 1]), Math.abs(l[i] - c[i - 1])) : x - l[i]);
   const atr14 = new Array(n).fill(NaN); { let s = 0; for (let i = 0; i < n; i++) { s += tr[i]; if (i >= 14) s -= tr[i - 14]; if (i >= 13) atr14[i] = s / 14; } }
   const ema20 = new Array(n).fill(NaN); { const k = 2 / 21; ema20[0] = c[0]; for (let i = 1; i < n; i++) ema20[i] = c[i] * k + ema20[i - 1] * (1 - k); }
@@ -31,7 +32,7 @@ function prep(rows) { const n = rows.length, d = [], o = [], h = [], l = [], c =
   const st = new Array(n).fill(0); { let prev = NaN, fu = NaN, fl = NaN; for (let i = 0; i < n; i++) { prev = i < 10 ? NaN : i === 10 ? tr.slice(1, 11).reduce((s, x) => s + x, 0) / 10 : (prev * 9 + tr[i]) / 10;
       if (i < 10) continue; const mid = (h[i] + l[i]) / 2, bu = mid + 3 * prev, bl = mid - 3 * prev;
       if (i === 10) { fu = bu; fl = bl; st[i] = c[i] >= mid ? 1 : -1; } else { fu = (bu < fu || c[i - 1] > fu) ? bu : fu; fl = (bl > fl || c[i - 1] < fl) ? bl : fl; st[i] = st[i - 1] === -1 ? (c[i] > fu ? 1 : -1) : (c[i] < fl ? -1 : 1); } } }
-  return { n, d, o, h, l, c, tr, atr14, ema20, rsi2, st }; }
+  return { n, d, o, h, l, c, v, dv, av, tr, atr14, ema20, rsi2, st }; }
 
 // ---------- load ----------
 const raw = JSON.parse(readFileSync(CFG.file, "utf8")), stocks = [];
@@ -69,12 +70,13 @@ function ideaEvents(S, kind) { const I = S.I, out = []; let lastE = -99;
   for (let j = 12; j < I.n; j++) { let hit = false;
     if (kind === "flip") hit = I.st[j] === SD && I.st[j - 1] === -SD;
     else { let up = true; for (let q = j - 4; q <= j; q++) if (I.st[q] !== SD) { up = false; break; } hit = up && (SD === 1 ? I.rsi2[j] < 10 && I.rsi2[j - 1] >= 10 : I.rsi2[j] > 90 && I.rsi2[j - 1] <= 90); }
-    if (!hit) continue; const e0 = S.last[j] + 1; if (e0 < 30 || e0 >= S.n - H - 2 || e0 - lastE < 12) continue; lastE = e0; out.push(e0); }
+    if (!hit) continue; const e0 = S.last[j] + 1; if (e0 < 30 || e0 >= S.n - H - 2 || e0 - lastE < 12 || !(S.dv[e0 - 1] >= MINDV) || !(S.c[e0 - 1] >= MINPX) || !(S.av[e0 - 1] >= MINAV)) continue; lastE = e0; out.push(e0); }
   return out; }
-function draw(T, self, needUp, cnt) { const res = []; for (let tries = 0; tries < 80 && res.length < cnt; tries++) { const C = stocks[Math.floor(rnd() * stocks.length)]; if (C === self) continue; const e = C.dateIdx.get(T); if (e === undefined || e < 30 || e >= C.n - H - 2) continue;
+function draw(T, self, needUp, cnt) { const res = []; for (let tries = 0; tries < 80 && res.length < cnt; tries++) { const C = stocks[Math.floor(rnd() * stocks.length)]; if (C === self) continue; const e = C.dateIdx.get(T); if (e === undefined || e < 30 || e >= C.n - H - 2 || !(C.dv[e - 1] >= MINDV) || !(C.c[e - 1] >= MINPX) || !(C.av[e - 1] >= MINAV)) continue;
     if (needUp) { const j = C.ideaAt[e - 1]; if (j < 11 || C.I.st[j] !== SD || !(SD === 1 ? C.c[e - 1] > C.ema20[e - 1] : C.c[e - 1] < C.ema20[e - 1])) continue; } if (res.some(x => x.C === C)) continue; res.push({ C, e }); } return res; }
 
 // ---------- run ----------
+const LIQ = !!process.env.LIQ, MINDV = +(process.env.MINDV || 0), MINPX = +(process.env.MINPX || 0), MINAV = +(process.env.MINAV || 0);   // MINDV: only ideas (and control stocks) with at least this many dollars traded per day
 const NC = +(process.env.NC || 4), eNames = Object.keys(ENTRIES), xNames = Object.keys(EXITS);
 for (const kind of (process.env.KINDS || "flip,dip").split(",")) {
   const R = {}; for (const e of eNames) for (const x of xNames) R[e + "|" + x] = [];
@@ -83,7 +85,7 @@ for (const kind of (process.env.KINDS || "flip,dip").split(",")) {
     for (const en of eNames) { const fill = ENTRIES[en](S, e0); const cAf = cA.map(c => ({ c, f: ENTRIES[en](c.C, c.e) })).filter(z => z.f), cBf = cB.map(c => ({ c, f: ENTRIES[en](c.C, c.e) })).filter(z => z.f);
       for (const xn of xNames) { const X = EXITS[xn]; const me = fill ? sim(S, fill.f, fill.en, X, fill.intra) : null; if (!me) { R[en + "|" + xn].push(null); continue; }
         const ca = cAf.map(z => sim(z.c.C, z.f.f, z.f.en, X, z.f.intra)).filter(Boolean).map(z => z.r), cb = cBf.map(z => sim(z.c.C, z.f.f, z.f.en, X, z.f.intra)).filter(Boolean).map(z => z.r);
-        R[en + "|" + xn].push({ day, r: me.r, risk: me.risk, a: ca.length ? mean(ca) : NaN, b: cb.length ? mean(cb) : NaN }); } } }
+        R[en + "|" + xn].push({ day, dv: S.dv[e0 - 1], av: S.av[e0 - 1], px: S.c[e0 - 1], r: me.r, risk: me.risk, a: ca.length ? mean(ca) : NaN, b: cb.length ? mean(cb) : NaN }); } } }
   console.log(`\n=== idea: ${kind === "flip" ? `${CFG.ideaName} Supertrend flips up` : `${CFG.ideaName} uptrend + RSI(2) dip under 10`} (${nEv} events) ===`);
   console.log("entry|exit      fills  win%  avg gross | net 0.02%/side  net 0.05%/side | stop% | vs random(A) t, days | vs uptrend random(B) t | A first/second half");
   for (const en of eNames) for (const xn of xNames) { const all = R[en + "|" + xn], tr = all.filter(Boolean); if (tr.length < 30) { console.log(`${en}|${xn}`.padEnd(13), "fills", tr.length, "(too few)"); continue; }
@@ -92,4 +94,16 @@ for (const kind of (process.env.KINDS || "flip,dip").split(",")) {
     if (process.env.YEARLY && en !== "next") { const ys = {}; for (const z of tr) if (Number.isFinite(z.a)) (ys[z.day.slice(0, 4)] ||= new Map()).set(z.day, [...(ys[z.day.slice(0, 4)].get(z.day) || []), z.r - z.a]); console.log("   by year, vs A:", Object.entries(ys).map(([y, m]) => { const v = [...m.values()].map(mean); return `${y} ${f2(mean(v) * 100, 3)}% (t ${f2(tstat(v), 1)}, ${v.length}d)`; }).join(" | ")); }
     const g = mean(tr.map(z => z.r)) * 100, win = tr.filter(z => z.r > 0).length / tr.length * 100;
     console.log(`${en}|${xn}`.padEnd(13), String(tr.length).padStart(6), f2(win, 1).padStart(5), f2(g, 3).padStart(8) + "%", "|", f2(g - 2 * COSTS[0] * 100, 3).padStart(8) + "%", f2(g - 2 * COSTS[1] * 100, 3).padStart(10) + "%", "|", f2(mean(tr.map(z => z.risk)) * 100, 2).padStart(5),
-      "|", f2(mean(dA.map(x => x[1])) * 100, 3).padStart(7) + "%", `(t ${f2(tstat(dA.map(x => x[1])), 1)}, ${dA.length}d)`, "|", f2(mean(dB.map(x => x[1])) * 100, 3).padStart(7) + "%", `(t ${f2(tstat(dB.map(x => x[1])), 1)})`, "|", f2(mean(h1) * 100, 3) + "% / " + f2(mean(h2) * 100, 3) + "%"); } }
+      "|", f2(mean(dA.map(x => x[1])) * 100, 3).padStart(7) + "%", `(t ${f2(tstat(dA.map(x => x[1])), 1)}, ${dA.length}d)`, "|", f2(mean(dB.map(x => x[1])) * 100, 3).padStart(7) + "%", `(t ${f2(tstat(dB.map(x => x[1])), 1)})`, "|", f2(mean(h1) * 100, 3) + "% / " + f2(mean(h2) * 100, 3) + "%"); }
+
+  if (LIQ) { const FLOORS = [0, 50e6, 100e6, 200e6, 400e6, 800e6], PX = [0, 20, 50, 100];
+    const vr = a => a.reduce((x, y) => x + (y - mean(a)) ** 2, 0) / Math.max(1, a.length - 1), welch = (a, b) => (a.length < 20 || b.length < 20) ? NaN : (mean(a) - mean(b)) / Math.sqrt(vr(a) / a.length + vr(b) / b.length);
+    const rowOf = (label, tr, out) => { const g = mean(tr.map(z => z.r)) * 100; return `   ${label.padEnd(26)} n=${String(tr.length).padStart(5)} win ${f2(tr.filter(z => z.r > 0).length / tr.length * 100, 1).padStart(5)}% net ${f2(g - 2 * COSTS[0] * 100, 3).padStart(7)}%` + (out ? ` | below the floor: n=${String(out.length).padStart(5)} net ${f2(mean(out.map(z => z.r)) * 100 - 2 * COSTS[0] * 100, 3).padStart(7)}%  t ${f2(welch(tr.map(z => z.r), out.map(z => z.r)), 1)}` : "") + ` | stop ${f2(mean(tr.map(z => z.risk)) * 100, 2)}%`; };
+    for (const key of ["next|1R", "next|2R", "pull|1R", "pull|2R", "pull|trailI"]) { const all = (R[key] || []).filter(z => z && Number.isFinite(z.dv));
+      console.log(`  -- liquidity floors (average $ traded per day, last 20 sessions), ${kind} ${key}, ${all.length} trades --`);
+      for (const f of FLOORS) { const keep = all.filter(z => z.dv >= f), out = all.filter(z => z.dv < f); if (keep.length >= 30) console.log(rowOf(`daily $ volume >= ${f / 1e6}M`, keep, f ? out : null)); }
+      for (const f of [0.5e6, 1e6, 2e6, 4e6, 8e6]) { const keep = all.filter(z => z.av >= f), out = all.filter(z => z.av < f); if (keep.length >= 30 && out.length >= 30) console.log(rowOf(`avg volume >= ${f / 1e6}M sh/day`, keep, out)); }
+      { const qa = [...all].sort((a, b) => a.av - b.av), qq = i => qa.slice(Math.floor(qa.length * i / 5), Math.floor(qa.length * (i + 1) / 5)); [0, 1, 2, 3, 4].forEach(i => { const b = qq(i); if (b.length) console.log(rowOf(`volume fifth ${i + 1} (${f2(b[0].av / 1e6, 2)}M-${f2(b.at(-1).av / 1e6, 1)}M sh)`, b)); }); }
+      for (const f of PX) { const keep = all.filter(z => z.px >= f), out = all.filter(z => z.px < f); if (keep.length >= 30 && f) console.log(rowOf(`price >= $${f}`, keep, out)); }
+      const qs = [...all].sort((a, b) => a.dv - b.dv); const q = i => qs.slice(Math.floor(qs.length * i / 5), Math.floor(qs.length * (i + 1) / 5)); [0, 1, 2, 3, 4].forEach(i => { const b = q(i); if (b.length) console.log(rowOf(`dollar-volume fifth ${i + 1} (${f2(b[0].dv / 1e6, 0)}M-${f2(b.at(-1).dv / 1e6, 0)}M)`, b)); }); } }
+}

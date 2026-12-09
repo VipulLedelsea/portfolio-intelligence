@@ -1,0 +1,95 @@
+plan A: 4-hour idea, 1-hour entry/exit. 494 stocks, entry bars per stock 5212, 2023-12-13 09:30 to 2026-12-08 15:30. H=140 bars, wait W=8 bars.
+
+=== idea: 4-hour Supertrend flips up (10891 events) ===
+entry|exit      fills  win%  avg gross | net 0.02%/side  net 0.05%/side | stop% | vs random(A) t, days | vs uptrend random(B) t | A first/second half
+next|1R        10891  47.6   -0.127% |   -0.167%     -0.227% |  2.13 |  -0.044% (t -0.9, 703d) |   0.004% (t 0.1) | 0.006% / -0.092%
+next|2R        10891  30.3   -0.303% |   -0.343%     -0.403% |  2.13 |  -0.093% (t -1.5, 703d) |  -0.025% (t -0.4) | -0.076% / -0.108%
+next|trailE    10891  27.3   -0.433% |   -0.473%     -0.533% |  2.13 |  -0.094% (t -1.3, 703d) |  -0.026% (t -0.4) | -0.038% / -0.147%
+next|trailI    10891  18.1   -0.594% |   -0.634%     -0.694% |  2.13 |  -0.105% (t -1.2, 703d) |   0.036% (t 0.5) | -0.102% / -0.109%
+pull|1R         2904  48.6   -0.050% |   -0.090%     -0.150% |  1.92 |   0.093% (t 1.0, 595d) |   0.035% (t 0.4) | -0.018% / 0.210%
+pull|2R         2904  33.1   -0.014% |   -0.054%     -0.114% |  1.92 |   0.220% (t 1.9, 595d) |   0.156% (t 1.3) | 0.027% / 0.422%
+pull|trailE     2904  27.5   -0.037% |   -0.077%     -0.137% |  1.92 |   0.278% (t 2.6, 595d) |   0.121% (t 1.0) | 0.042% / 0.526%
+pull|trailI     2904  20.1   -0.198% |   -0.238%     -0.298% |  1.92 |   0.283% (t 1.6, 595d) |   0.273% (t 1.5) | 0.019% / 0.560%
+brk|1R          7708  45.4   -0.197% |   -0.237%     -0.297% |  2.09 |   0.071% (t 1.2, 673d) |   0.043% (t 0.8) | 0.123% / 0.022%
+brk|2R          7708  29.0   -0.385% |   -0.425%     -0.485% |  2.09 |   0.007% (t 0.1, 673d) |  -0.025% (t -0.3) | -0.003% / 0.017%
+brk|trailE      7708  25.4   -0.509% |   -0.549%     -0.609% |  2.09 |  -0.004% (t -0.0, 673d) |  -0.041% (t -0.5) | -0.007% / -0.001%
+brk|trailI      7708  17.1   -0.628% |   -0.668%     -0.728% |  2.09 |  -0.105% (t -0.9, 673d) |  -0.009% (t -0.1) | -0.244% / 0.024%
+rsi|1R          3620  47.9   -0.111% |   -0.151%     -0.211% |  2.09 |   0.038% (t 0.4, 617d) |  -0.091% (t -0.9) | -0.122% / 0.190%
+rsi|2R          3620  31.2   -0.224% |   -0.264%     -0.324% |  2.09 |  -0.066% (t -0.5, 617d) |  -0.191% (t -1.6) | -0.313% / 0.167%
+rsi|trailE      3620  24.9   -0.214% |   -0.254%     -0.314% |  2.09 |   0.229% (t 1.9, 617d) |  -0.087% (t -0.6) | 0.080% / 0.369%
+rsi|trailI      3620  19.7   -0.417% |   -0.457%     -0.517% |  2.09 |   0.108% (t 0.6, 617d) |  -0.035% (t -0.2) | 0.088% / 0.126%
+  -- liquidity floors (average $ traded per day, last 20 sessions), flip next|1R, 10661 trades --
+   daily $ volume >= 0M       n=10661 win  47.2% net  -0.181% | stop 2.14%
+   daily $ volume >= 50M      n=10396 win  47.3% net  -0.184% | below the floor: n=  265 net  -0.067%  t -0.9 | stop 2.15%
+   daily $ volume >= 100M     n= 9161 win  47.3% net  -0.178% | below the floor: n= 1500 net  -0.196%  t 0.3 | stop 2.20%
+   daily $ volume >= 200M     n= 6171 win  47.6% net  -0.177% | below the floor: n= 4490 net  -0.186%  t 0.2 | stop 2.31%
+   daily $ volume >= 400M     n= 3230 win  47.6% net  -0.173% | below the floor: n= 7431 net  -0.184%  t 0.2 | stop 2.47%
+   daily $ volume >= 800M     n= 1406 win  46.9% net  -0.235% | below the floor: n= 9255 net  -0.172%  t -0.6 | stop 2.73%
+   price >= $20               n=10443 win  47.2% net  -0.186% | below the floor: n=  218 net   0.075%  t -1.2 | stop 2.13%
+   price >= $50               n= 9118 win  47.1% net  -0.186% | below the floor: n= 1543 net  -0.151%  t -0.5 | stop 2.14%
+   price >= $100              n= 6518 win  47.1% net  -0.173% | below the floor: n= 4143 net  -0.193%  t 0.4 | stop 2.16%
+   dollar-volume fifth 1 (3M-120M) n= 2132 win  46.3% net  -0.198% | stop 1.78%
+   dollar-volume fifth 2 (120M-191M) n= 2132 win  47.4% net  -0.153% | stop 1.98%
+   dollar-volume fifth 3 (191M-307M) n= 2132 win  48.2% net  -0.145% | stop 2.11%
+   dollar-volume fifth 4 (307M-575M) n= 2132 win  47.7% net  -0.186% | stop 2.22%
+   dollar-volume fifth 5 (576M-52020M) n= 2133 win  46.5% net  -0.221% | stop 2.58%
+  -- liquidity floors (average $ traded per day, last 20 sessions), flip next|2R, 10661 trades --
+   daily $ volume >= 0M       n=10661 win  30.0% net  -0.359% | stop 2.14%
+   daily $ volume >= 50M      n=10396 win  30.1% net  -0.361% | below the floor: n=  265 net  -0.287%  t -0.5 | stop 2.15%
+   daily $ volume >= 100M     n= 9161 win  30.2% net  -0.356% | below the floor: n= 1500 net  -0.378%  t 0.3 | stop 2.20%
+   daily $ volume >= 200M     n= 6171 win  30.3% net  -0.375% | below the floor: n= 4490 net  -0.338%  t -0.5 | stop 2.31%
+   daily $ volume >= 400M     n= 3230 win  30.4% net  -0.379% | below the floor: n= 7431 net  -0.350%  t -0.4 | stop 2.47%
+   daily $ volume >= 800M     n= 1406 win  31.1% net  -0.369% | below the floor: n= 9255 net  -0.358%  t -0.1 | stop 2.73%
+   price >= $20               n=10443 win  30.0% net  -0.360% | below the floor: n=  218 net  -0.297%  t -0.2 | stop 2.13%
+   price >= $50               n= 9118 win  29.8% net  -0.384% | below the floor: n= 1543 net  -0.214%  t -1.7 | stop 2.14%
+   price >= $100              n= 6518 win  29.8% net  -0.373% | below the floor: n= 4143 net  -0.338%  t -0.5 | stop 2.16%
+   dollar-volume fifth 1 (3M-120M) n= 2132 win  28.5% net  -0.365% | stop 1.78%
+   dollar-volume fifth 2 (120M-191M) n= 2132 win  30.9% net  -0.302% | stop 1.98%
+   dollar-volume fifth 3 (191M-307M) n= 2132 win  31.0% net  -0.314% | stop 2.11%
+   dollar-volume fifth 4 (307M-575M) n= 2132 win  29.5% net  -0.416% | stop 2.22%
+   dollar-volume fifth 5 (576M-52020M) n= 2133 win  30.3% net  -0.399% | stop 2.58%
+  -- liquidity floors (average $ traded per day, last 20 sessions), flip pull|1R, 2868 trades --
+   daily $ volume >= 0M       n= 2868 win  48.5% net  -0.094% | stop 1.92%
+   daily $ volume >= 50M      n= 2790 win  48.4% net  -0.096% | below the floor: n=   78 net   0.000%  t -0.5 | stop 1.94%
+   daily $ volume >= 100M     n= 2412 win  48.1% net  -0.085% | below the floor: n=  456 net  -0.141%  t 0.4 | stop 1.98%
+   daily $ volume >= 200M     n= 1618 win  47.8% net  -0.091% | below the floor: n= 1250 net  -0.097%  t 0.1 | stop 2.08%
+   daily $ volume >= 400M     n=  829 win  48.5% net  -0.001% | below the floor: n= 2039 net  -0.131%  t 1.2 | stop 2.19%
+   daily $ volume >= 800M     n=  367 win  47.4% net   0.069% | below the floor: n= 2501 net  -0.117%  t 1.1 | stop 2.40%
+   price >= $20               n= 2825 win  48.6% net  -0.076% | below the floor: n=   43 net  -1.229%  t 1.4 | stop 1.92%
+   price >= $50               n= 2478 win  49.0% net  -0.063% | below the floor: n=  390 net  -0.290%  t 1.5 | stop 1.93%
+   price >= $100              n= 1753 win  49.0% net  -0.053% | below the floor: n= 1115 net  -0.158%  t 1.1 | stop 1.96%
+   dollar-volume fifth 1 (3M-113M) n=  573 win  49.4% net  -0.133% | stop 1.63%
+   dollar-volume fifth 2 (113M-183M) n=  574 win  50.0% net  -0.047% | stop 1.78%
+   dollar-volume fifth 3 (183M-299M) n=  573 win  48.2% net  -0.094% | stop 1.91%
+   dollar-volume fifth 4 (299M-559M) n=  574 win  46.0% net  -0.256% | stop 2.02%
+   dollar-volume fifth 5 (560M-48711M) n=  574 win  48.8% net   0.063% | stop 2.28%
+  -- liquidity floors (average $ traded per day, last 20 sessions), flip pull|2R, 2868 trades --
+   daily $ volume >= 0M       n= 2868 win  32.9% net  -0.061% | stop 1.92%
+   daily $ volume >= 50M      n= 2790 win  33.0% net  -0.053% | below the floor: n=   78 net  -0.323%  t 0.9 | stop 1.94%
+   daily $ volume >= 100M     n= 2412 win  32.9% net  -0.041% | below the floor: n=  456 net  -0.166%  t 0.8 | stop 1.98%
+   daily $ volume >= 200M     n= 1618 win  33.1% net   0.001% | below the floor: n= 1250 net  -0.141%  t 1.1 | stop 2.08%
+   daily $ volume >= 400M     n=  829 win  34.4% net   0.182% | below the floor: n= 2039 net  -0.160%  t 2.2 | stop 2.19%
+   daily $ volume >= 800M     n=  367 win  36.8% net   0.558% | below the floor: n= 2501 net  -0.152%  t 2.8 | stop 2.40%
+   price >= $20               n= 2825 win  33.1% net  -0.043% | below the floor: n=   43 net  -1.221%  t 1.4 | stop 1.92%
+   price >= $50               n= 2478 win  33.7% net  -0.018% | below the floor: n=  390 net  -0.336%  t 1.6 | stop 1.93%
+   price >= $100              n= 1753 win  34.1% net   0.014% | below the floor: n= 1115 net  -0.178%  t 1.5 | stop 1.96%
+   dollar-volume fifth 1 (3M-113M) n=  573 win  31.6% net  -0.215% | stop 1.63%
+   dollar-volume fifth 2 (113M-183M) n=  574 win  33.3% net  -0.113% | stop 1.78%
+   dollar-volume fifth 3 (183M-299M) n=  573 win  33.7% net  -0.032% | stop 1.91%
+   dollar-volume fifth 4 (299M-559M) n=  574 win  30.1% net  -0.298% | stop 2.02%
+   dollar-volume fifth 5 (560M-48711M) n=  574 win  36.1% net   0.352% | stop 2.28%
+  -- liquidity floors (average $ traded per day, last 20 sessions), flip pull|trailI, 2868 trades --
+   daily $ volume >= 0M       n= 2868 win  20.1% net  -0.240% | stop 1.92%
+   daily $ volume >= 50M      n= 2790 win  20.1% net  -0.245% | below the floor: n=   78 net  -0.045%  t -0.4 | stop 1.94%
+   daily $ volume >= 100M     n= 2412 win  20.1% net  -0.255% | below the floor: n=  456 net  -0.156%  t -0.4 | stop 1.98%
+   daily $ volume >= 200M     n= 1618 win  21.4% net  -0.204% | below the floor: n= 1250 net  -0.285%  t 0.5 | stop 2.08%
+   daily $ volume >= 400M     n=  829 win  22.8% net   0.042% | below the floor: n= 2039 net  -0.354%  t 1.8 | stop 2.19%
+   daily $ volume >= 800M     n=  367 win  23.4% net   0.439% | below the floor: n= 2501 net  -0.339%  t 2.1 | stop 2.40%
+   price >= $20               n= 2825 win  20.2% net  -0.219% | below the floor: n=   43 net  -1.578%  t 1.5 | stop 1.92%
+   price >= $50               n= 2478 win  20.7% net  -0.186% | below the floor: n=  390 net  -0.580%  t 1.6 | stop 1.93%
+   price >= $100              n= 1753 win  21.3% net  -0.125% | below the floor: n= 1115 net  -0.420%  t 1.7 | stop 1.96%
+   dollar-volume fifth 1 (3M-113M) n=  573 win  18.3% net  -0.319% | stop 1.63%
+   dollar-volume fifth 2 (113M-183M) n=  574 win  18.3% net  -0.354% | stop 1.78%
+   dollar-volume fifth 3 (183M-299M) n=  573 win  19.9% net  -0.380% | stop 1.91%
+   dollar-volume fifth 4 (299M-559M) n=  574 win  19.5% net  -0.313% | stop 2.02%
+   dollar-volume fifth 5 (560M-48711M) n=  574 win  24.4% net   0.167% | stop 2.28%

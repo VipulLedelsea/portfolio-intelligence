@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8").replace(/^export default \{/m, "const __default = {");
-const rt = await import("data:text/javascript;base64," + Buffer.from(`${source}\nexport { intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE };`).toString("base64"));
+const rt = await import("data:text/javascript;base64," + Buffer.from(`${source}\nexport { intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE, applyPriceFloor, MIN_STOCK_PRICE_USD, MIN_AVG_VOLUME_SHARES };`).toString("base64"));
 
 const HOUR = 3600 * 1000, START = Math.floor(Date.now() / HOUR) * HOUR - 52 * HOUR;   // recent, so the ranking does not call the signal stale
 const bar = (i, o, h, l, c) => ({ date: new Date(START + i * HOUR).toISOString(), open: o, high: h, low: l, close: c });
@@ -102,4 +102,11 @@ assert.ok(sitem, "a short INTRADAY idea reaches the ranking");
 assert.equal(sitem.direction, "SHORT"); assert.equal(sitem.id, "INTRADAY:SHRT:SHORT"); assert.equal(sitem.evidence_id, "INTRADAY_SHORT"); assert.ok(sitem.evidence.ev_pct < 0);
 assert.ok(sitem.rules_score <= 40, "negative-edge evidence caps the score");
 assert.equal(sitem.rr_t1, 1);
+
+// 10) the $50 minimum price and 1M average volume: US stocks under either leave every scanner; other markets are untouched
+const book = () => new Map([["CHEAP", { price: 49.99, avg_volume_20d: 5e6 }], ["EDGE", { price: 50, avg_volume_20d: 1e6 }], ["BIG", { price: 480, avg_volume_20d: 9e6 }], ["THIN", { price: 80, avg_volume_20d: 999999 }], ["NOVOL", { price: 90, avg_volume_20d: null }], ["NOPRICE", { avg_volume_20d: 5e6 }]]);
+let b = book(); assert.equal(rt.MIN_STOCK_PRICE_USD, 50); assert.equal(rt.MIN_AVG_VOLUME_SHARES, 1000000);
+assert.deepEqual(rt.applyPriceFloor(b, "US"), { price: 2, volume: 2 }); assert.deepEqual([...b.keys()], ["EDGE", "BIG"], "exactly $50 and exactly 1M stay");
+b = book(); assert.deepEqual(rt.applyPriceFloor(b, "IN"), { price: 0, volume: 0 }); assert.equal(b.size, 6, "India is untouched");
+b = book(); rt.applyPriceFloor(b, "FX"); assert.equal(b.size, 6, "forex is untouched");
 console.log("intraday scanner checks passed");
