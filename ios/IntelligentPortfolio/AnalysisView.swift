@@ -478,7 +478,7 @@ struct CandlestickChart: View {
                     if let b = ps.breakout, let i = candleDates.firstIndex(of: b.d) {
                         let up = b.dir == "UP", candle = series[i], x = CGFloat(i) * xStep
                         context.draw(Text("\(up ? "▲" : "▼") brk\(b.volume ? "+vol" : "")").font(.system(size: 9, weight: .bold)).foregroundColor(up ? AppTheme.mint : AppTheme.red),
-                                     at: CGPoint(x: x, y: up ? yc(candle.high) - 13 : yc(candle.low) + 13), anchor: .center)
+                                     at: CGPoint(x: min(x, size.width - 2), y: up ? yc(candle.high) - 13 : yc(candle.low) + 13), anchor: i >= series.count - 4 ? .trailing : .center)
                     }
                 }
             }
