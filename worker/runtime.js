@@ -3367,7 +3367,12 @@ function chartPatternReading(dailyBars) {
 // Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the idea chart (worker/overlays.js).
 function overlayReading(dailyBars) {
   if (typeof signalOverlays !== "function" || !Array.isArray(dailyBars) || dailyBars.length < 80) return null;
-  try { return signalOverlays(dailyBars.slice(-260)); } catch { return null; }
+  try {
+    const rows = dailyBars.slice(-260), out = signalOverlays(rows);
+    // Price-action structure rides with the overlays so every chart that draws them can draw it too (worker/structure.js).
+    if (out && typeof priceStructure === "function") out.structure = priceStructure(rows, 60);
+    return out;
+  } catch { return null; }
 }
 function lorentzianReading(dailyBars) {
   if (typeof lorentzianClassification !== "function" || !Array.isArray(dailyBars) || dailyBars.length < 210) return null;
@@ -3392,6 +3397,7 @@ function lorentzianStory(z, long) {
 // has been backtested here and what the test found, so an untested or no-edge indicator is weighed as such instead of being taken on faith.
 // Nothing here changes the rules score, a stop or an exit.
 const SIGNAL_UNTESTED = "Not backtested here: a weak signal.";
+const STRUCTURE_NOTE = "Backtest59 (802 daily Supertrend flips, 2006-2026): structure alone added nothing; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
 function ideaSignals(item, snapshot, trend) {
   const long = item.direction === "LONG", sign = long ? 1 : -1, s = snapshot || {}, out = [];
   const add = (key, label, value, display, reading, evidence, meaning) => {
@@ -3440,6 +3446,13 @@ function ideaSignals(item, snapshot, trend) {
   if ((f?.cautions || []).length) add("filing_cautions", "Recent cautionary filings", f.cautions.length, String(f.cautions.length), "against", "The code already takes points off for these.", "Cautionary SEC filings in the last 30 days.");
   if (item.crowded === true) add("same_sector_crowded", "Same bet as a higher-ranked idea", "yes", "yes", "against", "A rule, not a test.", "Another idea in the same sector and direction ranks higher.");
   if (item.chart_pattern) add("chart_pattern", "Chart pattern", String(item.chart_pattern).toLowerCase(), String(item.chart_pattern).toLowerCase(), "neutral", "Backtested: chart patterns showed no reliable edge.", "A classic chart pattern seen in the last few sessions.");
+  // Price action: swing structure, break of structure / change of character and 20-day breakouts (worker/structure.js, backtest59). Read only, nothing in the score.
+  const ps = item.overlays?.structure, verdict = ps && typeof structureVerdict === "function" ? structureVerdict(ps, item.direction) : null;
+  if (verdict) {
+    add("price_structure", "Price structure (swings, break of structure)", verdict.reading, verdict.text, verdict.reading, STRUCTURE_NOTE, "Swing highs and lows on the daily chart. Higher highs and higher lows support a long; lower highs and lower lows support a short. A close through the latest swing is a break of structure (the trend continues) or a change of character (it may be turning).");
+    const b = ps.breakout, wanted = long ? "UP" : "DOWN";
+    if (b && b.age <= 10) add("breakout_20d", "20-day breakout", `${b.dir.toLowerCase()} ${b.age}d ago`, `${b.dir === "UP" ? "above the 20-day high" : "under the 20-day low"}, ${b.age ? b.age + " days ago" : "today"}${b.volume ? ", on heavy volume" : ""}`, b.dir === wanted ? "for" : "against", STRUCTURE_NOTE, "A close beyond the prior 20-day range. In the idea's direction it is support.");
+  }
   const z = item.lorentzian;
   if (z && Number.isFinite(Number(z.prediction))) add("lorentzian", "Lorentzian Classification reading", z.prediction, lorentzianStory(z, long), way(sign * z.prediction > 0, sign * z.prediction < 0),
     "Backtested on 20 years of S&P 500 daily bars: it did not predict the next 4 to 10 days. A very weak signal.", "From -8 (leans short) to +8 (leans long): votes of 8 similar past days. The display text says how long it has leaned and whether it just turned.");

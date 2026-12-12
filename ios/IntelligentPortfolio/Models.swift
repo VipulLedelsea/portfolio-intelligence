@@ -390,10 +390,68 @@ struct SignalOverlays: Decodable, Hashable, Sendable {
     let lower: [OverlayPoint]
     let markers: [OverlayMarker]
     let state: OverlayState
+    /// Price-action structure (worker/structure.js). Absent on older server data.
+    let structure: PriceStructure?
     /// One plain line on where the stock stands against its overlays.
     var summary: String {
         let zone = state.zone == "OVERSOLD" ? "stretched under its lower band" : state.zone == "OVERBOUGHT" ? "stretched over its upper band" : "inside its bands"
         return "Trail \(state.trail.lowercased()) for \(state.trailDays) \(state.trailDays == 1 ? "day" : "days"), trend line \(state.catcher.lowercased()), price \(zone)."
+    }
+}
+
+/// A confirmed swing high ("H") or low ("L"); `label` is HH, LH, HL or LL against the swing before it (empty for the first).
+struct StructureSwing: Decodable, Hashable, Sendable {
+    let d: String
+    let p: Double
+    let kind: String
+    let label: String
+}
+
+/// A close through the latest swing: BOS_UP / BOS_DOWN (the trend continues) or CHOCH_UP / CHOCH_DOWN (the first break against it).
+struct StructureEvent: Decodable, Hashable, Sendable {
+    let d: String
+    let kind: String
+    let level: Double
+    let from: String
+    var isChoch: Bool { kind.hasPrefix("CHOCH") }
+    var isUp: Bool { kind.hasSuffix("_UP") }
+}
+
+struct StructureBreakout: Decodable, Hashable, Sendable {
+    let d: String
+    let dir: String
+    let age: Int
+    let volume: Bool
+}
+
+struct StructureLastEvent: Decodable, Hashable, Sendable {
+    let kind: String
+    let age: Int
+    let d: String
+}
+
+struct StructureState: Decodable, Hashable, Sendable {
+    let trend: String
+    let sequence: String
+    let lastEvent: StructureLastEvent?
+}
+
+/// Our own price-action reading (worker/structure.js): swings, break of structure, change of character and 20-day breakouts. Information only.
+struct PriceStructure: Decodable, Hashable, Sendable {
+    let swings: [StructureSwing]
+    let events: [StructureEvent]
+    let breakout: StructureBreakout?
+    let state: StructureState
+    /// One plain line on the structure and any fresh break.
+    var summary: String {
+        var parts = [state.trend == "UP" ? "Structure runs up" : state.trend == "DOWN" ? "Structure runs down" : "No clear structure"]
+        if state.sequence == "HH+HL" { parts[0] += " (higher highs, higher lows)" } else if state.sequence == "LH+LL" { parts[0] += " (lower highs, lower lows)" }
+        if let e = state.lastEvent {
+            let name = e.kind.hasPrefix("CHOCH") ? "change of character" : "break of structure"
+            parts.append("last \(name) \(e.kind.hasSuffix("_UP") ? "up" : "down") \(e.age == 0 ? "today" : "\(e.age) days ago")")
+        }
+        if let b = breakout { parts.append("20-day breakout \(b.dir.lowercased()) \(b.age == 0 ? "today" : "\(b.age) days ago")\(b.volume ? " on heavy volume" : "")") }
+        return parts.joined(separator: "; ") + "."
     }
 }
 

@@ -9,11 +9,12 @@ const runtime = await readFile(resolve(root, "worker/runtime.js"), "utf8");
 const lorentzian = await readFile(resolve(root, "worker/lorentzian.js"), "utf8");
 const chartPatterns = await readFile(resolve(root, "worker/chartpatterns.js"), "utf8");
 const overlays = await readFile(resolve(root, "worker/overlays.js"), "utf8");
+const structure = await readFile(resolve(root, "worker/structure.js"), "utf8");
 const output = resolve(root, "dist");
 
 await rm(output, { recursive: true, force: true });
 await mkdir(resolve(output, "server"), { recursive: true });
 await mkdir(resolve(output, ".openai"), { recursive: true });
-await writeFile(resolve(output, "server/index.js"), `const PAGE = ${JSON.stringify(html)};\n${lorentzian}\n${chartPatterns}\n${overlays}\n${runtime}`);
+await writeFile(resolve(output, "server/index.js"), `const PAGE = ${JSON.stringify(html)};\n${lorentzian}\n${chartPatterns}\n${overlays}\n${structure}\n${runtime}`);
 await cp(resolve(root, ".openai/hosting.json"), resolve(output, ".openai/hosting.json"));
 console.log(`Built ${output}`);

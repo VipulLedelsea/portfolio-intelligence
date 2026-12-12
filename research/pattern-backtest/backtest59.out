@@ -1,0 +1,44 @@
+802 flips (price >= $50, average volume >= 1M), swing K=5
+
+=== APP EXIT (close under Supertrend line) ===
+all flips                                      n= 802 win  42.4% avg   1.07% avg win 11.04% avg loss  -6.27% days  39 | 2006-15  -0.21% (181) | 2016-26   1.44% (621)
+structure UP                                   n= 442 win  41.6% avg   1.07% avg win 10.54% avg loss  -5.69% days  38 | 2006-15   0.11% (86) | 2016-26   1.30% (356)
+structure DOWN or none                         n= 360 win  43.3% avg   1.07% avg win 11.62% avg loss  -6.99% days  39 | 2006-15  -0.51% (95) | 2016-26   1.64% (265)
+structure UP + HH/HL sequence                  n= 147 win  40.1% avg   2.03% avg win 13.62% avg loss  -5.73% days  36 | 2006-15  -0.68% (31) | 2016-26   2.76% (116)
+structure UP + fresh BOS/CHoCH/breakout (10d)  n= 365 win  41.4% avg   1.00% avg win 10.71% avg loss  -5.85% days  38 | 2006-15  -0.22% (66) | 2016-26   1.27% (299)
+structure UP, nothing fresh                    n=  77 win  42.9% avg   1.38% avg win  9.78% avg loss  -4.93% days  38 | 2006-15   1.21% (20) | 2016-26   1.43% (57)
+fresh CHoCH up (10d)                           n= 235 win  42.6% avg   0.76% avg win  9.81% avg loss  -5.94% days  40 | 2006-15   0.88% (37) | 2016-26   0.74% (198)
+fresh BOS up (10d)                             n= 112 win  39.3% avg   2.10% avg win 13.79% avg loss  -5.46% days  37 | 2006-15  -2.23% (25) | 2016-26   3.34% (87)
+fresh 20d breakout (10d)                       n= 345 win  44.1% avg   1.66% avg win 11.18% avg loss  -5.83% days  40 | 2006-15   0.59% (63) | 2016-26   1.90% (282)
+fresh 20d breakout on volume                   n= 181 win  44.8% avg   1.89% avg win 11.61% avg loss  -5.99% days  44 | 2006-15   0.87% (34) | 2016-26   2.12% (147)
+UP + HH/HL + fresh                             n=  88 win  34.1% avg   1.51% avg win 16.75% avg loss  -6.37% days  33 | 2006-15  -2.07% (17) | 2016-26   2.37% (71)
+CHoCH down in last 10d                         n= 196 win  39.8% avg   0.35% avg win 12.26% avg loss  -7.53% days  37 | 2006-15  -0.35% (48) | 2016-26   0.57% (148)
+
+=== STOP 2 ATR + TARGET 3R ===
+all flips                                      n= 802 win  32.3% avg   0.90% avg win 14.66% avg loss  -5.66% days  32 | 2006-15   0.12% (181) | 2016-26   1.13% (621)
+structure UP                                   n= 442 win  33.5% avg   1.11% avg win 13.47% avg loss  -5.11% days  31 | 2006-15   0.28% (86) | 2016-26   1.31% (356)
+structure DOWN or none                         n= 360 win  30.8% avg   0.65% avg win 16.25% avg loss  -6.31% days  33 | 2006-15  -0.03% (95) | 2016-26   0.89% (265)
+structure UP + HH/HL sequence                  n= 147 win  27.9% avg   0.06% avg win 12.97% avg loss  -4.94% days  29 | 2006-15  -0.95% (31) | 2016-26   0.33% (116)
+structure UP + fresh BOS/CHoCH/breakout (10d)  n= 365 win  33.2% avg   1.14% avg win 13.88% avg loss  -5.18% days  31 | 2006-15   0.24% (66) | 2016-26   1.34% (299)
+structure UP, nothing fresh                    n=  77 win  35.1% avg   0.99% avg win 11.66% avg loss  -4.78% days  30 | 2006-15   0.41% (20) | 2016-26   1.19% (57)
+fresh CHoCH up (10d)                           n= 235 win  37.0% avg   1.91% avg win 14.50% avg loss  -5.50% days  33 | 2006-15   0.78% (37) | 2016-26   2.12% (198)
+fresh BOS up (10d)                             n= 112 win  25.9% avg  -0.23% avg win 12.30% avg loss  -4.60% days  27 | 2006-15  -1.18% (25) | 2016-26   0.05% (87)
+fresh 20d breakout (10d)                       n= 345 win  35.4% avg   1.73% avg win 14.26% avg loss  -5.13% days  31 | 2006-15   0.88% (63) | 2016-26   1.92% (282)
+fresh 20d breakout on volume                   n= 181 win  37.6% avg   2.21% avg win 15.22% avg loss  -5.62% days  34 | 2006-15   0.58% (34) | 2016-26   2.59% (147)
+UP + HH/HL + fresh                             n=  88 win  19.3% avg  -1.22% avg win 14.83% avg loss  -5.06% days  27 | 2006-15  -2.21% (17) | 2016-26  -0.98% (71)
+CHoCH down in last 10d                         n= 196 win  29.6% avg   0.62% avg win 17.15% avg loss  -6.32% days  35 | 2006-15   0.75% (48) | 2016-26   0.58% (148)
+
+=== STRUCTURE STOP (last swing low, 1-4 ATR) + 2R ===
+all flips                                      n= 802 win  42.1% avg   1.37% avg win 12.94% avg loss  -7.05% days  40 | 2006-15   0.39% (181) | 2016-26   1.66% (621)
+structure UP                                   n= 442 win  46.6% avg   2.15% avg win 14.12% avg loss  -8.29% days  50 | 2006-15   0.80% (86) | 2016-26   2.48% (356)
+structure DOWN or none                         n= 360 win  36.7% avg   0.41% avg win 11.09% avg loss  -5.77% days  28 | 2006-15   0.02% (95) | 2016-26   0.55% (265)
+structure UP + HH/HL sequence                  n= 147 win  44.9% avg   1.65% avg win 14.19% avg loss  -8.57% days  49 | 2006-15  -1.94% (31) | 2016-26   2.61% (116)
+structure UP + fresh BOS/CHoCH/breakout (10d)  n= 365 win  46.0% avg   2.20% avg win 14.48% avg loss  -8.27% days  50 | 2006-15   0.94% (66) | 2016-26   2.48% (299)
+structure UP, nothing fresh                    n=  77 win  49.4% avg   1.92% avg win 12.54% avg loss  -8.43% days  50 | 2006-15   0.36% (20) | 2016-26   2.46% (57)
+fresh CHoCH up (10d)                           n= 235 win  46.4% avg   2.48% avg win 14.90% avg loss  -8.28% days  50 | 2006-15   0.75% (37) | 2016-26   2.80% (198)
+fresh BOS up (10d)                             n= 112 win  47.3% avg   2.23% avg win 13.65% avg loss  -8.03% days  51 | 2006-15   0.66% (25) | 2016-26   2.68% (87)
+fresh 20d breakout (10d)                       n= 345 win  46.4% avg   2.71% avg win 15.23% avg loss  -8.12% days  50 | 2006-15   1.50% (63) | 2016-26   2.98% (282)
+fresh 20d breakout on volume                   n= 181 win  48.6% avg   3.00% avg win 15.65% avg loss  -8.97% days  53 | 2006-15   1.00% (34) | 2016-26   3.46% (147)
+UP + HH/HL + fresh                             n=  88 win  38.6% avg   0.83% avg win 15.82% avg loss  -8.60% days  49 | 2006-15  -3.64% (17) | 2016-26   1.90% (71)
+CHoCH down in last 10d                         n= 196 win  32.7% avg  -0.16% avg win 10.54% avg loss  -5.35% days  24 | 2006-15   0.43% (48) | 2016-26  -0.35% (148)
+node backtest59.mjs  3.34s user 0.29s system 133% cpu 2.727 total
