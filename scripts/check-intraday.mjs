@@ -43,6 +43,7 @@ assert.equal(rt.intradayInputs([...rows0, ...Array.from({ length: 8 }, (_, i) =>
 
 // 6) filled, then the stop is reached: the trade is over; filled, then target 1: over; filled and still open: FILLED
 const filled = bar(50, 115.5, 116, lim * (1 - 0.001), 115.8), f0 = rt.intradayInputs([...rows0, filled], st);
+assert.ok(Math.abs((f0.target_3 - f0.entry) - 3 * (f0.entry - f0.stop)) < 0.01 && Math.abs((f0.target_2 - f0.entry) - 2 * (f0.entry - f0.stop)) < 0.01, "targets sit at 1R, 2R and 3R (1:3)");
 assert.equal(rt.intradayInputs([...rows0, filled, bar(51, 115, 115.2, f0.stop - 0.1, 115)], st), null, "stop hit");
 assert.equal(rt.intradayInputs([...rows0, filled, bar(51, 116, f0.target_1 + 0.1, 115.9, 116.2)], st), null, "target 1 hit");
 assert.equal(rt.intradayInputs([...rows0, filled, bar(51, f0.entry + 0.3, f0.entry + 0.6, f0.entry - 0.2, f0.entry + 0.4)], st).status, "FILLED");

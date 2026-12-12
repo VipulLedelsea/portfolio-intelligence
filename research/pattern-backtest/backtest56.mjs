@@ -54,7 +54,7 @@ const ENTRIES = {
     let tr = Infinity; for (let k = e0 - 4; k < e0; k++) tr = Math.min(tr, S.l[k]); if (!(tr > 0)) return null; for (let k = e0; k < Math.min(S.n, e0 + W); k++) if (S.l[k] < tr * (1 - TT)) return { f: k, en: Math.min(tr * (1 - TT), S.o[k]), intra: S.o[k] > tr * (1 - TT) }; return null; },
   rsi: (S, e0) => { for (let k = e0; k < Math.min(S.n, e0 + W); k++) if (SD === 1 ? S.rsi2[k - 1] < 10 : S.rsi2[k - 1] > 90) return { f: k, en: S.o[k] }; return null; },
 };
-const EXITS = { "1R": { t: 1 }, "2R": { t: 2 }, trailE: { type: "e" }, trailI: { type: "i" } };
+const EXITS = { "1R": { t: 1 }, "2R": { t: 2 }, "3R": { t: 3 }, trailE: { type: "e" }, trailI: { type: "i" } };
 function sim(S, f, en, X, intra) { const atr = S.atr14[f - 1]; if (!(atr > 0) || !(en > 0)) return null; const risk = 2 * atr, stop = en - SD * risk, tgt = X.t ? en + SD * X.t * risk : SD * Infinity, I = S.I, rk = risk / en;
   if (rk > 0.2) return null; const ret = px => SD * (px / en - 1); let k = f; const last = Math.min(S.n - 1, f + H - 1);
   for (; k <= last; k++) { if (k > f && (SD === 1 ? S.o[k] <= stop : S.o[k] >= stop)) return { r: ret(S.o[k]), risk: rk };

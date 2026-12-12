@@ -457,6 +457,30 @@ struct CandlestickChart: View {
                     let tint = upward ? AppTheme.mint : AppTheme.red
                     if hollow { context.stroke(tri, with: .color(tint), lineWidth: 1.2) } else { context.fill(tri, with: .color(tint)) }
                 }
+                // Price-action structure: swing labels, dashed BOS / dotted CHoCH lines from the broken swing to the breaking close, and the 20-day breakout.
+                if let ps = ov.structure {
+                    for swing in ps.swings {
+                        guard let i = candleDates.firstIndex(of: swing.d) else { continue }
+                        let x = CGFloat(i) * xStep, py = yc(swing.p), high = swing.kind == "H"
+                        context.fill(Path(ellipseIn: CGRect(x: x - 2, y: py - 2, width: 4, height: 4)), with: .color(Color.white.opacity(0.85)))
+                        if !swing.label.isEmpty {
+                            context.draw(Text(swing.label).font(.system(size: 8, weight: .semibold)).foregroundColor(Color.white.opacity(0.85)), at: CGPoint(x: x, y: py + (high ? -8 : 9)), anchor: .center)
+                        }
+                    }
+                    for event in ps.events {
+                        guard let i = candleDates.firstIndex(of: event.d) else { continue }
+                        let i0 = candleDates.firstIndex(of: event.from) ?? 0, py = yc(event.level), tint = event.isUp ? AppTheme.mint : AppTheme.red
+                        var path = Path()
+                        path.move(to: CGPoint(x: CGFloat(i0) * xStep, y: py)); path.addLine(to: CGPoint(x: CGFloat(i) * xStep, y: py))
+                        context.stroke(path, with: .color(tint.opacity(0.9)), style: StrokeStyle(lineWidth: 1, dash: event.isChoch ? [1, 3] : [5, 3]))
+                        context.draw(Text(event.isChoch ? "CHoCH" : "BOS").font(.system(size: 8, weight: .bold)).foregroundColor(tint), at: CGPoint(x: CGFloat(i0 + i) / 2 * xStep, y: py + (event.isUp ? -7 : 8)), anchor: .center)
+                    }
+                    if let b = ps.breakout, let i = candleDates.firstIndex(of: b.d) {
+                        let up = b.dir == "UP", candle = series[i], x = CGFloat(i) * xStep
+                        context.draw(Text("\(up ? "▲" : "▼") brk\(b.volume ? "+vol" : "")").font(.system(size: 9, weight: .bold)).foregroundColor(up ? AppTheme.mint : AppTheme.red),
+                                     at: CGPoint(x: min(x, size.width - 2), y: up ? yc(candle.high) - 13 : yc(candle.low) + 13), anchor: i >= series.count - 4 ? .trailing : .center)
+                    }
+                }
             }
 
             // Chart patterns: dashed trendlines through the swing points, then a label at the left of each.

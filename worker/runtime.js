@@ -111,9 +111,16 @@ const memoryCache = new Map();
 const accessCache = new Map();
 
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
-const round = (value, digits = 3) => Number(Number(value).toFixed(digits));
+// Same result as Number(x.toFixed(digits)), without building a string when x already is its own rounding: k / 10^digits is the double nearest the decimal, so x === k / 10^digits
+// means toFixed(digits) prints that decimal and Number() gives x back. Zero and non-finite values take the slow path so -0 and NaN behave as before.
+const POW10 = [1, 10, 100, 1000, 10000, 100000, 1000000];
+const round = (value, digits = 3) => {
+  const x = Number(value), p = POW10[digits];
+  if (p !== undefined && x !== 0) { const r = Math.round(x * p) / p; if (r === x) return x; }
+  return Number(x.toFixed(digits));
+};
 const mean = values => values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0;
-const numeric = value => Number.isFinite(Number(value)) ? Number(value) : 0;
+const numeric = value => { const x = typeof value === "number" ? value : Number(value); return Number.isFinite(x) ? x : 0; };
 
 function json(payload, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(payload), {
@@ -529,7 +536,16 @@ async function loadUniverse() {
 // Building an Intl.DateTimeFormat is one of the most expensive things a request can do (the first one in a fresh
 // Worker loads the locale data), so each kind is built once per time zone and reused.
 const clockFormatters = new Map(), dayFormatters = new Map();
+const clockMemo = new Map();
 function marketClock(tz, instant) {
+  // The parts only change once a minute, and a scan calls this about a thousand times, so the last answer per zone and minute is kept.
+  const minute = Math.floor(instant.getTime() / 60000), memo = clockMemo.get(tz);
+  if (memo && memo.minute === minute) return memo.parts;
+  const parts = marketClockUncached(tz, instant);
+  clockMemo.set(tz, { minute, parts });
+  return parts;
+}
+function marketClockUncached(tz, instant) {
   let formatter = clockFormatters.get(tz);
   if (!formatter) {
     formatter = new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -696,16 +712,18 @@ function standardDeviation(values) {
 // Entry timing uses 4-hour bars built from completed hourly bars: backtests on 41 liquid stocks showed 4h
 // Supertrend (10, 3) with the best profit factor and stable results across halves, while 30m and below lost money.
 // Each market day splits into chunks of four hourly bars (US: 09:30-13:30 and 13:30-16:00).
+const dayKeyMemo = new Map();
 function aggregateEntryBars(hourly, size, market) {
   const parts = marketClock(market.tz, new Date());
   const today = `${parts.year}-${parts.month}-${parts.day}`;
   const dayClosed = Number(parts.hour) * 60 + Number(parts.minute) >= market.dailyCloseMinutes;
   const dayFormat = marketDayFormatter(market.tz);
+  let dayKeys = dayKeyMemo.get(market.tz); if (!dayKeys) { dayKeys = new Map(); dayKeyMemo.set(market.tz, dayKeys); } if (dayKeys.size > 6000) dayKeys.clear();
   const days = new Map();
   for (const bar of hourly) {
     const begins = Date.parse(bar.date);
     if (!Number.isFinite(begins)) continue;
-    const key = dayFormat.format(new Date(begins));
+    let key = dayKeys.get(begins); if (key === undefined) { key = dayFormat.format(new Date(begins)); dayKeys.set(begins, key); }
     if (!days.has(key)) days.set(key, []);
     days.get(key).push(bar);
   }
@@ -768,7 +786,7 @@ function intradayInputs(hourly, supertrend) {
   if (!(atr > 0) || !(entry > 0)) return null;
   const risk = INTRADAY_STOP_ATR * atr;
   if (risk / entry > 0.2) return null;
-  const stop = entry - sign * risk, target1 = entry + sign * risk, target2 = entry + sign * 2 * risk;
+  const stop = entry - sign * risk, target1 = entry + sign * risk, target2 = entry + sign * 2 * risk, target3 = entry + sign * 3 * risk;
   const stopped = bar => sign === 1 ? bar.low <= stop : bar.high >= stop, reached = bar => sign === 1 ? bar.high >= target1 : bar.low <= target1;
   if (fillIndex >= 0) {
     // Already in the trade: it is over once a later hourly bar reaches the stop or target 1. On the fill bar only the stop counts (the order of events inside a bar is unknown).
@@ -777,7 +795,7 @@ function intradayInputs(hourly, supertrend) {
   }
   return {
     direction, status: fillIndex >= 0 ? "FILLED" : "WAITING",
-    limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4),
+    limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4), target_3: round(target3, 4),
     signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : INTRADAY_WAIT_BARS - waited,
     fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, bars_since_fill: fillIndex >= 0 ? n - 1 - fillIndex : null, last_hourly_at: rows[n - 1].date,
   };
@@ -865,7 +883,7 @@ function chartLabelInputs(daily) {
   const hi = (i, j) => { let m = -Infinity; for (let k = i; k <= j; k++) if (h[k] > m) m = h[k]; return m; };
   const lo = (i, j) => { let m = Infinity; for (let k = i; k <= j; k++) if (l[k] < m) m = l[k]; return m; };
   const pivotLows = [], pivotHighs = [];
-  for (let i = 3; i < n - 3; i++) {
+  for (let i = Math.max(3, n - 46); i < n - 3; i++) {   // the detector reads pivots only from the last 43 bars (t - 40 for t as far back as n - 3)
     let isLow = true, isHigh = true;
     for (let k = 1; k <= 3; k++) {
       if (!(l[i] < l[i - k] && l[i] < l[i + k])) isLow = false;
@@ -1621,7 +1639,7 @@ function scoreIntraday(snapshot, metadata = {}) {
     price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
-    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, horizon_trading_days: 10,
+    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, target_3: t.target_3, horizon_trading_days: 10,
   };
 }
 function buildIntradayScan(snapshots, metadata) {
@@ -2275,12 +2293,12 @@ function buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, p
       const dir = d.direction === "SHORT" ? "SHORT" : "LONG", order = dir === "SHORT" ? "sell-short limit" : "buy limit";
       raw.push({
         strategy: "INTRADAY", evidence_key: dir === "SHORT" ? "INTRADAY_SHORT" : "INTRADAY", symbol: d.symbol, company: d.company, sector: d.sector, direction: dir, price: d.price,
-        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, atr: d.atr_14, atr_pct: d.atr_14_pct,
+        entry: d.signal_close, stop: d.stop_price, target_1: d.target_1, target_2: d.target_2, target_3: d.target_3, atr: d.atr_14, atr_pct: d.atr_14_pct,
         volume_ratio: null, age_days: rankDaysOld(d.signal_as_of), scanner_score: d.score, tag: "4H/1H", detail: d.label, signal_at: d.signal_as_of || null,
         buy_range: buyRange(dir, d.signal_close, d.atr_14, d.price),
         exit_rule: d.status === "WAITING"
-          ? `Place a ${order} at ${d.limit_price}; it lasts 8 hourly bars from the 4-hour signal. If it fills, leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10. If it does not fill in time, skip it.`
-          : `The limit filled. Leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R) or 2 (2R), or at the close of day 10.`,
+          ? `Place a ${order} at ${d.limit_price}; it lasts 8 hourly bars from the 4-hour signal. If it fills, leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R), 2 (2R) or 3 (3R, the 1:3 target), or at the close of day 10. If it does not fill in time, skip it.`
+          : `The limit filled. Leave at the stop (2 hourly ATRs ${dir === "SHORT" ? "above" : "under"} the entry), at target 1 (1R), 2 (2R) or 3 (3R, the 1:3 target), or at the close of day 10.`,
         alignment_score: Math.round((agrees(dir, d.symbol) + (d.daily_aligned && d.daily_adx >= 20 ? 100 : 40)) / 2),
         alignment_note: `4-hour Supertrend ${dir === "SHORT" ? "down" : "up"}; daily Supertrend ${d.daily_aligned ? "agrees" : "does not agree"}, daily ADX ${d.daily_adx}; market ${marketState.toLowerCase()}.`,
         currency_symbol: d.currency_symbol, price_decimals: d.price_decimals,
@@ -2840,7 +2858,11 @@ function mergeAiRanking(ranking, stored) {
   if (distrust) {
     // The rules ranking serves, trimmed to its best five so the list is still a shortlist.
     const top = ranking.items.slice(0, 5), topIds = new Set(top.map(item => item.id));
-    return { ...ranking, items: top, ai_fallback_reason: distrust, rejected: [...ranking.rejected, ...ranking.items.filter(item => !topIds.has(item.id)).map(item => ({ id: item.id, symbol: item.symbol, strategy: item.strategy, tag: item.tag, reason: "Below the rules ranking's top five." }))] };
+    // The headline counts the list shown, not the longer list it was trimmed from.
+    const positive = top.filter(item => item.evidence?.ev_pct > 0).length, unknown = top.filter(item => item.evidence?.ev_pct === null).length;
+    const headline = positive ? `${positive} idea${positive === 1 ? "" : "s"} passed the checks today`
+      : unknown ? `${unknown} trend idea${unknown === 1 ? "" : "s"}; this market has no backtest, so none can be called proven` : "Nothing passed the checks today";
+    return { ...ranking, headline, items: top, ai_fallback_reason: distrust, rejected: [...ranking.rejected, ...ranking.items.filter(item => !topIds.has(item.id)).map(item => ({ id: item.id, symbol: item.symbol, strategy: item.strategy, tag: item.tag, reason: "Below the rules ranking's top five." }))] };
   }
   const byId = new Map(ranking.items.map(item => [item.id, item]));
   const ordered = kept.map(({ row, item, confidence, reason }) => {
@@ -3349,7 +3371,12 @@ function chartPatternReading(dailyBars) {
 // Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the idea chart (worker/overlays.js).
 function overlayReading(dailyBars) {
   if (typeof signalOverlays !== "function" || !Array.isArray(dailyBars) || dailyBars.length < 80) return null;
-  try { return signalOverlays(dailyBars.slice(-260)); } catch { return null; }
+  try {
+    const rows = dailyBars.slice(-260), out = signalOverlays(rows);
+    // Price-action structure rides with the overlays so every chart that draws them can draw it too (worker/structure.js).
+    if (out && typeof priceStructure === "function") out.structure = priceStructure(rows, 60);
+    return out;
+  } catch { return null; }
 }
 function lorentzianReading(dailyBars) {
   if (typeof lorentzianClassification !== "function" || !Array.isArray(dailyBars) || dailyBars.length < 210) return null;
@@ -3374,6 +3401,7 @@ function lorentzianStory(z, long) {
 // has been backtested here and what the test found, so an untested or no-edge indicator is weighed as such instead of being taken on faith.
 // Nothing here changes the rules score, a stop or an exit.
 const SIGNAL_UNTESTED = "Not backtested here: a weak signal.";
+const STRUCTURE_NOTE = "Backtest59 (802 daily Supertrend flips, 2006-2026): structure alone added nothing; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
 function ideaSignals(item, snapshot, trend) {
   const long = item.direction === "LONG", sign = long ? 1 : -1, s = snapshot || {}, out = [];
   const add = (key, label, value, display, reading, evidence, meaning) => {
@@ -3422,6 +3450,13 @@ function ideaSignals(item, snapshot, trend) {
   if ((f?.cautions || []).length) add("filing_cautions", "Recent cautionary filings", f.cautions.length, String(f.cautions.length), "against", "The code already takes points off for these.", "Cautionary SEC filings in the last 30 days.");
   if (item.crowded === true) add("same_sector_crowded", "Same bet as a higher-ranked idea", "yes", "yes", "against", "A rule, not a test.", "Another idea in the same sector and direction ranks higher.");
   if (item.chart_pattern) add("chart_pattern", "Chart pattern", String(item.chart_pattern).toLowerCase(), String(item.chart_pattern).toLowerCase(), "neutral", "Backtested: chart patterns showed no reliable edge.", "A classic chart pattern seen in the last few sessions.");
+  // Price action: swing structure, break of structure / change of character and 20-day breakouts (worker/structure.js, backtest59). Read only, nothing in the score.
+  const ps = item.overlays?.structure, verdict = ps && typeof structureVerdict === "function" ? structureVerdict(ps, item.direction) : null;
+  if (verdict) {
+    add("price_structure", "Price structure (swings, break of structure)", verdict.reading, verdict.text, verdict.reading, STRUCTURE_NOTE, "Swing highs and lows on the daily chart. Higher highs and higher lows support a long; lower highs and lower lows support a short. A close through the latest swing is a break of structure (the trend continues) or a change of character (it may be turning).");
+    const b = ps.breakout, wanted = long ? "UP" : "DOWN";
+    if (b && b.age <= 10) add("breakout_20d", "20-day breakout", `${b.dir.toLowerCase()} ${b.age}d ago`, `${b.dir === "UP" ? "above the 20-day high" : "under the 20-day low"}, ${b.age ? b.age + " days ago" : "today"}${b.volume ? ", on heavy volume" : ""}`, b.dir === wanted ? "for" : "against", STRUCTURE_NOTE, "A close beyond the prior 20-day range. In the idea's direction it is support.");
+  }
   const z = item.lorentzian;
   if (z && Number.isFinite(Number(z.prediction))) add("lorentzian", "Lorentzian Classification reading", z.prediction, lorentzianStory(z, long), way(sign * z.prediction > 0, sign * z.prediction < 0),
     "Backtested on 20 years of S&P 500 daily bars: it did not predict the next 4 to 10 days. A very weak signal.", "From -8 (leans short) to +8 (leans long): votes of 8 similar past days. The display text says how long it has leaned and whether it just turned.");
