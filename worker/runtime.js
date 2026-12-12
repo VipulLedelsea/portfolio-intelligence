@@ -2858,7 +2858,11 @@ function mergeAiRanking(ranking, stored) {
   if (distrust) {
     // The rules ranking serves, trimmed to its best five so the list is still a shortlist.
     const top = ranking.items.slice(0, 5), topIds = new Set(top.map(item => item.id));
-    return { ...ranking, items: top, ai_fallback_reason: distrust, rejected: [...ranking.rejected, ...ranking.items.filter(item => !topIds.has(item.id)).map(item => ({ id: item.id, symbol: item.symbol, strategy: item.strategy, tag: item.tag, reason: "Below the rules ranking's top five." }))] };
+    // The headline counts the list shown, not the longer list it was trimmed from.
+    const positive = top.filter(item => item.evidence?.ev_pct > 0).length, unknown = top.filter(item => item.evidence?.ev_pct === null).length;
+    const headline = positive ? `${positive} idea${positive === 1 ? "" : "s"} passed the checks today`
+      : unknown ? `${unknown} trend idea${unknown === 1 ? "" : "s"}; this market has no backtest, so none can be called proven` : "Nothing passed the checks today";
+    return { ...ranking, headline, items: top, ai_fallback_reason: distrust, rejected: [...ranking.rejected, ...ranking.items.filter(item => !topIds.has(item.id)).map(item => ({ id: item.id, symbol: item.symbol, strategy: item.strategy, tag: item.tag, reason: "Below the rules ranking's top five." }))] };
   }
   const byId = new Map(ranking.items.map(item => [item.id, item]));
   const ordered = kept.map(({ row, item, confidence, reason }) => {
