@@ -761,7 +761,7 @@ const INTRADAY_FILLED_LISTED_BARS = 3;
 // A 4-hour flip DOWN is mirrored: a sell-short limit at the hourly 20-EMA (it fills when price trades 0.03% up through it, or a bar opens at or over it),
 // the stop 2 hourly ATRs ABOVE the entry, targets 1R and 2R below. The short mirror lost money in the same backtest (48.6% wins, about -0.09% per trade after
 // costs; better than random shorts by about +0.1% to +0.3% only because shorts lose in a rising market, and negative in 2024), so it carries that evidence.
-function intradayInputs(hourly, supertrend) {
+function intradayInputs(hourly, supertrend, waitBars = INTRADAY_WAIT_BARS) {
   if (!supertrend || !["LONG", "SHORT"].includes(supertrend.direction) || !Array.isArray(hourly) || hourly.length < 40) return null;
   const direction = supertrend.direction, sign = direction === "SHORT" ? -1 : 1;
   const confirmed = Date.parse(supertrend.signal_confirmed_at);
@@ -777,11 +777,11 @@ function intradayInputs(hourly, supertrend) {
   if (!(limit > 0)) return null;
   const waited = n - e0;
   let fillIndex = -1, entry = limit;
-  for (let i = e0; i < Math.min(n, e0 + INTRADAY_WAIT_BARS); i++) {
+  for (let i = e0; i < Math.min(n, e0 + waitBars); i++) {
     if (sign === 1 ? rows[i].open <= limit : rows[i].open >= limit) { fillIndex = i; entry = rows[i].open; break; }
     if (sign === 1 ? rows[i].low <= limit * (1 - INTRADAY_TRADE_THROUGH) : rows[i].high >= limit * (1 + INTRADAY_TRADE_THROUGH)) { fillIndex = i; entry = limit; break; }
   }
-  if (fillIndex < 0 && waited >= INTRADAY_WAIT_BARS) return null;   // the order expired unfilled
+  if (fillIndex < 0 && waited >= waitBars) return null;   // the order expired unfilled
   const atr = atrAt(fillIndex >= 0 ? fillIndex - 1 : n - 1);
   if (!(atr > 0) || !(entry > 0)) return null;
   const risk = INTRADAY_STOP_ATR * atr;
@@ -796,7 +796,7 @@ function intradayInputs(hourly, supertrend) {
   return {
     direction, status: fillIndex >= 0 ? "FILLED" : "WAITING",
     limit: round(limit, 4), entry: round(entry, 4), atr: round(atr, 4), stop: round(stop, 4), target_1: round(target1, 4), target_2: round(target2, 4), target_3: round(target3, 4),
-    signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : INTRADAY_WAIT_BARS - waited,
+    signal_at: supertrend.signal_confirmed_at, bars_since_signal: waited, bars_left: fillIndex >= 0 ? 0 : waitBars - waited,
     fill_at: fillIndex >= 0 ? rows[fillIndex].date : null, bars_since_fill: fillIndex >= 0 ? n - 1 - fillIndex : null, last_hourly_at: rows[n - 1].date,
   };
 }
@@ -957,6 +957,12 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
   const lows = daily.map(row => row.low);
   const volumes = daily.map(row => row.volume);
   const supertrend = calculateSupertrend(signal, 10, 3, "4h");
+  // The 1-hour Supertrend is the idea for the "Intraday trading" scan (1-hour idea, 15-minute entry). US only; a failure here never fails the snapshot.
+  let supertrend1h = null;
+  if (market.id === "US" && hourlyBars.length >= 40) {
+    try { const st = calculateSupertrend(hourlyBars.map(bar => ({ ...bar })), 10, 3, "1h"); supertrend1h = { direction: st.direction, signal_confirmed_at: st.signal_confirmed_at, bars_since_flip: st.bars_since_flip, value: st.value }; } catch { supertrend1h = null; }
+    if (supertrend1h && supertrend1h.bars_since_flip <= 2) { try { supertrend1h.structure = intradayStructureRead(hourlyBars, supertrend1h.direction); } catch { /* structure is a bonus, never a failure */ } }
+  }
   const dailySupertrend = calculateSupertrend(daily, 10, 3, "1d");
   const dailyAdx = calculateAdx(daily, 14);
   const price = numeric(quote?.last_trade_price) || closes.at(-1);
@@ -1006,6 +1012,7 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
     data_source_detail: market.provider === "robinhood" ? "Robinhood confirmed daily trend with regular-hours 4-hour entry candles; only completed bars are used" : `${market.label} confirmed daily trend with 4-hour entry candles from the market-data provider; only completed bars are used`,
     supertrend,
     intraday: market.id === "US" ? intradayInputs(hourlyBars, supertrend) : null,
+    supertrend_1h: supertrend1h,
     daily_supertrend: dailySupertrend,
     daily_adx: dailyAdx,
     data_complete: true,
@@ -1621,38 +1628,124 @@ function buildToolkitScan(snapshots, metadata) {
 // ---- 4-hour idea, 1-hour entry scan: the fifth scanner (experimental) ----
 // A 4-hour Supertrend flip up is the idea; snapshot.intraday (intradayInputs) holds the hourly entry and exit levels. WAITING means the buy limit has not
 // filled yet (it is valid for 8 hourly bars); FILLED means it has and the trade is still open (the stop and target 1 not yet reached).
-function scoreIntraday(snapshot, metadata = {}) {
-  const t = snapshot.intraday;
+const INTRADAY_4H = { field: "intraday", idea: "4-hour", bars: "hourly", ema: "1-hour 20-EMA", tag: "4H/1H", horizon: 10 };
+// "Intraday trading": the 1-hour Supertrend (10, 3) is the idea, the entry is a limit at the 15-minute 20-EMA, waiting 8 fifteen-minute bars (2 hours). Not backtested.
+const INTRADAY_15M_WAIT_BARS = 8;
+const INTRADAY_15M = { field: "intraday_15m", idea: "1-hour", bars: "15-minute", ema: "15-minute 20-EMA", listed: 4, tag: "1H/15m", horizon: 1, structure: true,
+  method: "1-hour idea, 15-minute entry: the 1-hour Supertrend (10, 3) turns up (or down). Entry is a limit at the 15-minute 20-EMA as it stood when that 1-hour bar closed, valid for the next 8 completed 15-minute bars (2 hours; it fills when price trades 0.03% through it). The stop is 2 ATRs (14) of 15-minute bars from the entry, which is 1R; target 1 is +1R, target 2 is +2R and target 3 is +3R. Price-action structure adds to the score: a break of structure, change of character or 20-bar breakout in the trade's direction on the 1-hour bars (+8) and on the 15-minute bars (+8, +4 more when both agree); a change of character against the trade takes 8 off. Close anything still open by the end of the trading day. This is NOT backtested (on daily Supertrend flips, structure alone added nothing in backtest59, so its value here is unproven): the only tested intraday scan (4-hour idea, 1-hour entry) is a different timeframe, and an earlier test found Supertrend on 30-minute bars and below lost money. Treat it as an experiment; it is not logged to the track record." };
+function scoreIntraday(snapshot, metadata = {}, cfg = INTRADAY_4H) {
+  const t = snapshot[cfg.field];
   if (!t || !(t.entry > 0) || !(snapshot.price > 0)) return null;
   const short = t.direction === "SHORT";
-  if (t.status === "FILLED" && !(t.bars_since_fill <= INTRADAY_FILLED_LISTED_BARS)) return null;   // filled too long ago to enter now
+  if (t.status === "FILLED" && !(t.bars_since_fill <= (cfg.listed ?? INTRADAY_FILLED_LISTED_BARS))) return null;   // filled too long ago to enter now
   if (short ? snapshot.price >= t.stop || snapshot.price <= t.target_1 : snapshot.price <= t.stop || snapshot.price >= t.target_1) return null;
   const adx = numeric(snapshot.daily_adx?.value) || 0, dailyAligned = snapshot.daily_supertrend?.direction === t.direction, adxOk = adx >= 20 && Boolean(snapshot.daily_adx?.rising);
-  const score = round(clamp(58 + (dailyAligned ? 5 : 0) + (adxOk ? 5 : 0) + (t.status === "WAITING" ? 2 : 0), 0, 100), 1);
+  // Intraday trading only: price-action structure (BOS / CHoCH / breakout in the trade's direction) on the 1-hour and 15-minute bars adds to the score; a change of character against it takes away.
+  const h1 = cfg.structure ? snapshot.supertrend_1h?.structure : null, m15 = cfg.structure ? t.structure : null;
+  const confirmations = (h1?.confirmed ? 1 : 0) + (m15?.confirmed ? 1 : 0), against = (h1?.turned_against ? 1 : 0) + (m15?.turned_against ? 1 : 0);
+  const structurePoints = confirmations * 8 + (h1?.confirmed && m15?.confirmed ? 4 : 0) - against * 8;
+  const score = round(clamp(58 + (dailyAligned ? 5 : 0) + (adxOk ? 5 : 0) + (t.status === "WAITING" ? 2 : 0) + structurePoints, 0, 100), 1);
   const order = short ? "sell-short limit" : "buy limit", turned = short ? "down" : "up";
   const label = t.status === "WAITING"
-    ? `4-hour Supertrend turned ${turned}; ${order} at the 1-hour 20-EMA, ${t.bars_left} hourly bar${t.bars_left === 1 ? "" : "s"} left`
-    : `4-hour Supertrend turned ${turned}; the 1-hour 20-EMA limit filled ${t.bars_since_fill === 0 ? "in the latest hourly bar" : `${t.bars_since_fill} hourly bar${t.bars_since_fill === 1 ? "" : "s"} ago`} and the trade is open`;
+    ? `${cfg.idea} Supertrend turned ${turned}; ${order} at the ${cfg.ema}, ${t.bars_left} ${cfg.bars} bar${t.bars_left === 1 ? "" : "s"} left`
+    : `${cfg.idea} Supertrend turned ${turned}; the ${cfg.ema} limit filled ${t.bars_since_fill === 0 ? `in the latest ${cfg.bars} bar` : `${t.bars_since_fill} ${cfg.bars} bar${t.bars_since_fill === 1 ? "" : "s"} ago`} and the trade is open`;
   return {
     symbol: snapshot.symbol, company: metadata.company || snapshot.symbol, sector: metadata.sector || "Unknown", direction: t.direction,
     currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
     price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
+    ...(cfg.structure ? { structure_confirmations: confirmations, structure_against: against, structure_strong: confirmations === 2 && against === 0, structure_text: structureLabel(h1, m15, t.direction) } : {}),
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
-    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, target_3: t.target_3, horizon_trading_days: 10,
+    stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, target_3: t.target_3, horizon_trading_days: cfg.horizon,
   };
 }
-function buildIntradayScan(snapshots, metadata) {
+function buildIntradayScan(snapshots, metadata, cfg = INTRADAY_4H) {
   const ready = [...snapshots.values()].filter(snapshot => snapshot.history && snapshot.price > 0);
   if (ready.length < 50) return { available: false, reason: "Not enough hourly history was returned." };
-  const picks = ready.map(snapshot => scoreIntraday(snapshot, metadata.get(snapshot.symbol))).filter(Boolean)
+  const picks = ready.map(snapshot => scoreIntraday(snapshot, metadata.get(snapshot.symbol), cfg)).filter(Boolean)
     .sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
   return {
     available: true, experimental: true, scanned: ready.length, long_count: picks.filter(pick => pick.direction === "LONG").length, short_count: picks.filter(pick => pick.direction === "SHORT").length,
     waiting_count: picks.filter(pick => pick.status === "WAITING").length, filled_count: picks.filter(pick => pick.status === "FILLED").length,
     candidates: picks.slice(0, 20),
-    method: "4-hour idea, 1-hour entry and exit: the 4-hour Supertrend (10, 3) turns up. Entry is a buy limit at the 1-hour 20-EMA as it stood when that 4-hour bar closed, valid for the next 8 completed hourly bars (it fills when price trades 0.03% through it). The stop is 2 hourly ATRs (14) under the entry, which is 1R; target 1 is +1R and target 2 is +2R; the idea closes by day 10. In a backtest of 2,800 fills over three years about 54% reached 1R and the average was about +0.27% per trade after costs, but one of the three years showed nothing, so it is logged under its own strategy to be judged live. The mirror (the 4-hour Supertrend turns down, a sell-short limit at the 1-hour 20-EMA, stop above) is included; it lost money in the same backtest, so shorts rank low.",
+    method: cfg.method || "4-hour idea, 1-hour entry and exit: the 4-hour Supertrend (10, 3) turns up. Entry is a buy limit at the 1-hour 20-EMA as it stood when that 4-hour bar closed, valid for the next 8 completed hourly bars (it fills when price trades 0.03% through it). The stop is 2 hourly ATRs (14) under the entry, which is 1R; target 1 is +1R and target 2 is +2R; the idea closes by day 10. In a backtest of 2,800 fills over three years about 54% reached 1R and the average was about +0.27% per trade after costs, but one of the three years showed nothing, so it is logged under its own strategy to be judged live. The mirror (the 4-hour Supertrend turns down, a sell-short limit at the 1-hour 20-EMA, stop above) is included; it lost money in the same backtest, so shorts rank low.",
   };
+}
+
+// Price-action structure on intraday bars (worker/structure.js, structureScan): a break of structure (BOS, a close beyond the latest swing in the running direction),
+// a change of character (CHoCH, the first close beyond the latest swing against it) or a 20-bar range breakout, in the idea's direction within the last `maxAge` bars.
+// Swings use 3 bars each side here (5 on daily charts) so they confirm sooner on short bars. Returns null with fewer than 60 bars.
+function intradayStructureRead(rows, direction, maxAge = 8) {
+  if (typeof structureScan !== "function" || !Array.isArray(rows) || rows.length < 60) return null;
+  const n = rows.length, t = n - 1, want = direction === "SHORT" ? -1 : 1;
+  const S = structureScan(rows.map(r => r.high), rows.map(r => r.low), rows.map(r => r.close), rows.map(r => Number(r.volume) || 0), 3, 20);
+  let event = null, against = null, breakout = null;
+  for (let i = t; i > t - maxAge && i >= 0; i--) {
+    const e = S.event[i];
+    if (e && !event && Math.sign(e) === want) event = { kind: Math.abs(e) === 1 ? "BOS" : "CHOCH", age: t - i };
+    if (e && !against && Math.sign(e) === -want && Math.abs(e) === 2) against = { kind: "CHOCH", age: t - i };
+    if (S.brk[i] === want && !breakout) breakout = { age: t - i, volume: Boolean(S.brkVol[i]) };
+  }
+  const aligned = S.trend[t] === want;
+  return { aligned, event, against, breakout, confirmed: Boolean(event || breakout) && !against, turned_against: Boolean(against) };
+}
+const structureWord = read => read.event ? (read.event.kind === "BOS" ? "break of structure" : "change of character") : "range breakout";
+function structureLabel(h1, m15, direction) {
+  const parts = [];
+  if (h1?.confirmed) parts.push(`1-hour ${structureWord(h1)}${h1.event?.age ? ` ${h1.event.age} bars ago` : ""}`);
+  if (m15?.confirmed) parts.push(`15-minute ${structureWord(m15)}${m15.event?.age ? ` ${m15.event.age} bars ago` : ""}`);
+  if (h1?.turned_against) parts.push("1-hour change of character against the trade");
+  if (m15?.turned_against) parts.push("15-minute change of character against the trade");
+  return parts.join("; ");
+}
+
+// ---- Intraday trading: 1-hour idea, 15-minute entry (US only) ----
+// Robinhood has no 15-minute interval, so 15-minute bars are built from completed 5-minute bars. Only the stocks whose 1-hour Supertrend turned within the last
+// 2 hourly bars can still have an open entry window, so only those are fetched (a few requests, not the whole index).
+function aggregate15MinuteBars(bars5, now = Date.now()) {
+  const buckets = new Map();
+  for (const bar of bars5) {
+    const t = Date.parse(bar.date);
+    if (!Number.isFinite(t)) continue;
+    const key = Math.floor(t / 900000);
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(bar);
+  }
+  const out = [];
+  for (const [key, group] of [...buckets].sort((a, b) => a[0] - b[0])) {
+    if (group.length < 3 || (key + 1) * 900000 > now) continue;   // a 15-minute bar needs all three 5-minute bars, and must be finished
+    group.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    out.push({
+      date: new Date(key * 900000).toISOString(), open: group[0].open, close: group.at(-1).close,
+      high: round(Math.max(...group.map(bar => bar.high)), 4), low: round(Math.min(...group.map(bar => bar.low)), 4),
+      volume: group.reduce((sum, bar) => sum + bar.volume, 0), bar_status: "confirmed_close",
+    });
+  }
+  return out;
+}
+const INTRADAY_15M_MAX_SYMBOLS = 150;
+async function attachIntraday15(snapshots) {
+  const wanted = [...snapshots.values()].filter(snapshot => ["LONG", "SHORT"].includes(snapshot.supertrend_1h?.direction) && snapshot.supertrend_1h.bars_since_flip <= 2)
+    .map(snapshot => snapshot.symbol).slice(0, INTRADAY_15M_MAX_SYMBOLS);
+  const payloads = new Map();
+  await Promise.all(chunk(wanted, 75).map(async batch => {
+    const encoded = encodeURIComponent(batch.join(",")).replaceAll("%2C", ",");
+    bySymbol(await fetchJson(`${ROBINHOOD_HISTORICALS}?symbols=${encoded}&bounds=regular&interval=5minute&span=week`)).forEach((value, key) => payloads.set(key, value));
+  }));
+  for (const symbol of wanted) {
+    const snapshot = snapshots.get(symbol), item = payloads.get(symbol);
+    if (!snapshot || !item) continue;
+    const rows = aggregate15MinuteBars(normalizeBars(item, "5minute"));
+    const entry = intradayInputs(rows, { direction: snapshot.supertrend_1h.direction, signal_confirmed_at: snapshot.supertrend_1h.signal_confirmed_at }, INTRADAY_15M_WAIT_BARS);
+    if (entry) { try { entry.structure = intradayStructureRead(rows, snapshot.supertrend_1h.direction); } catch { /* structure is a bonus, never a failure */ } }
+    snapshot.intraday_15m = entry;
+  }
+}
+async function buildIntraday15Scan(snapshots, metadata) {
+  try {
+    await attachIntraday15(snapshots);
+    return buildIntradayScan(snapshots, metadata, INTRADAY_15M);
+  } catch (error) { return { available: false, reason: `The 15-minute bars could not be loaded: ${cleanError(error)}` }; }
 }
 
 // ---- Contrarian bottom scan: the third scanner (experimental) ----
@@ -2951,6 +3044,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   const allCandidates = [...snapshots.entries()].map(([symbol, snapshot]) => scoreCandidate(snapshot, metadata.get(symbol))).sort((a, b) => b.score - a.score || a.symbol.localeCompare(b.symbol));
   const toolkitScan = market.id === "US" ? buildToolkitScan(snapshots, metadata) : null;
   const intradayScan = market.id === "US" ? buildIntradayScan(snapshots, metadata) : null;
+  const intraday15Scan = market.id === "US" ? await buildIntraday15Scan(snapshots, metadata) : null;
   const contrarianScan = market.id === "US" ? buildContrarianScan(snapshots, indexSnapshots.get("SPY"), metadata) : null;
   const patternScan = market.id === "US" ? buildPatternScan(snapshots, metadata) : null;
   const candidates = allCandidates.filter(candidate => candidate.entry_eligible);
@@ -2994,6 +3088,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     recent_setups: recent,
     toolkit_scan: toolkitScan,
     intraday_scan: intradayScan,
+    intraday15_scan: intraday15Scan,
     contrarian_scan: contrarianScan,
     pattern_scan: patternScan,
     ranking,
