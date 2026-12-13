@@ -21,6 +21,8 @@ Goal from the owner: lift the Supertrend flip win rate (43%, +1.73% per trade, a
 
 - backtest33-36 (downturn warnings): chart/volume warnings predict a 6% drop weakly (model AUC 0.57) and exit-on-alert loses money on average; a profit lock (stop to entry +1% once a close is up 3% to 5%) lifts wins from 39% to 52-62% for -0.16 to -0.28 points of average. Candidate build: advisory profit-lock level on US Supertrend holdings, shadow-mode first.
 
+- backtest57-58 (2026-12-08/09): $50 price and 1M-share floors are quality rules, not edges; a 1:3 target is not an edge by itself. backtest59 (2026-12-12): price-action structure (swings, BOS, CHoCH, 20-day breakouts) adds nothing on the app's exit; a fresh 20-day breakout on volume (+1.89% vs +1.07%, 45% vs 42% wins) is the only hint, within noise. Shipped as information only (see README).
+
 ## Original status
 - `lib14.mjs` written (syntax-checked only, NOT yet run): point-in-time data, ~75 binary indicator conditions (trend, location, momentum, relative strength, volatility, volume, candle, market regime, breadth, sector), and an exit simulator (Supertrend line, target, hard stop, break-even lock, ATR trail, time stop).
 - Nothing else built yet. No results from the combination search yet.

@@ -4,6 +4,9 @@ A read-only market research tool: a Cloudflare Worker (API, scans, cron jobs) wi
 
 ## Layout
 - `worker/runtime.js` — the Worker: API routes, scans, holdings monitor, debate, learning, pairing.
+- `worker/overlays.js` (Smart Trail, Trend Catcher, Reversal Zones, trend toolkit signal), `worker/structure.js` (price action: swings, HH/HL, BOS, CHoCH, 20-day breakouts), `worker/chartpatterns.js`, `worker/lorentzian.js` — pure modules that `scripts/build-site.mjs` prepends to the Worker bundle. All are information only: nothing in the score, stop or exit reads them.
+- `scripts/check-*.mjs` — one check script per module and scanner; `npm run validate` runs them all (add a new one to the `validate` script in `package.json`).
+- `research/pattern-backtest/` — every backtest (`backtestNN.mjs` plus its `.out`), the 20-year bars and its `README.md` of findings. A feature is shipped as a score or stop input only when a backtest here supports it.
 - `engine/portfolio_intel/dashboard.html` — the web page (embedded into the Worker by `scripts/build-site.mjs`).
 - `engine/` — Python engine and its unit tests (`cd engine && python3 -m unittest discover -s tests`).
 - `ios/` — the iPhone app (XcodeGen `project.yml`).

@@ -716,3 +716,14 @@ Both tests use the new stock rules (price $50+, average volume 1M+ shares). R = 
 - **4H/1H scanner, long, pullback entry (1,643 fills):** all out at 1R / 2R / 3R, net +0.32% / +0.70% / +0.76%, win rate 54% / 40% / 32%. Edge over random stocks of the same price and volume: +0.21% (t 2.3) / +0.24% (t 2.0) / +0.15% (t 1.1), so 2R is the best and 3R is weaker. Next-open entry: below random at every target. 4-hour dips: no edge at any target.
 - **4H/1H shorts:** 1R -0.10%, 2R -0.02%, 3R -0.10%: still lose.
 - Conclusion: pushing the target from 1R to 3R cuts the win rate in step (54% to 32%) and the average result barely moves, because a bigger target is hit less often. A 1:3 target is not an edge by itself. Where it helps (daily, stop 3 ATR) the gain comes from the wider stop, not the target.
+
+## Price-action structure on the Supertrend flip (backtest59.mjs, 2026-12-12)
+
+`backtest59.mjs` reads and runs the shipped `worker/structure.js` as is. Swings are 5-bar fractals (confirmed 5 bars later, so no look-ahead); BOS and CHoCH use closes only; a breakout is the first close beyond the prior 20-bar high with volume at least 1.4x the 50-day average as the volume flag. Same 802 flips as backtest57/58 (flip up + ADX gate, price $50+, average volume 1M+, 0.1% per side, point-in-time S&P 500).
+
+- **App exit (close under Supertrend line):** all flips +1.07% per trade, 42% wins. Structure up +1.07% (442), structure down or none +1.07% (360), up + HH/HL sequence +2.03% (147), fresh BOS/CHoCH/breakout in 10 days +1.00% (365). Structure alone adds nothing.
+- **Fresh 20-day breakout in 10 days:** +1.66% (345), 44% wins; on volume +1.89% (181), 45% wins. Higher than all flips in both halves (2006-15 +0.59% / +0.87% vs -0.21%; 2016-26 +1.90% / +2.12% vs +1.44%), but the gap is about one standard error, so it is a hint, not an edge.
+- **Stop 2 ATR + 3R target:** all +0.90%; structure up +1.11%; breakout on volume +2.21%; BOS up -0.23%; UP + HH/HL + fresh -1.22%.
+- **Stop at the last swing low (1 to 4 ATR) + 2R target:** all +1.37%; structure up +2.15% (46.6% wins); breakout on volume +3.00%; CHoCH down in the last 10 days -0.16%. A structural stop with a 2R target looks better than the app's own exit, but it was not tested against the same stop distance placed without structure.
+- Conclusion: shipped as information only (swing labels, BOS/CHoCH lines and breakout markers on the idea chart; "Price structure" and "20-day breakout" rows in the signals list, marked weak). Nothing in the score, stop or exit reads it. Next test if wanted: the swing-low stop against an ATR stop of the same width, and the breakout as a score input judged on live picks.
+
