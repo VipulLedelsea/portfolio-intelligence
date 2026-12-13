@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8").replace(/^export default \{/m, "const __default = {");
 const structureSource = readFileSync(fileURLToPath(new URL("../worker/structure.js", import.meta.url)), "utf8");
-const rt = await import("data:text/javascript;base64," + Buffer.from(`${structureSource}\n${source}\nexport { intradayStructureRead, aggregate15MinuteBars, INTRADAY_15M, intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE, applyPriceFloor, MIN_STOCK_PRICE_USD, MIN_AVG_VOLUME_SHARES };`).toString("base64"));
+const rt = await import("data:text/javascript;base64," + Buffer.from(`${structureSource}\n${source}\nexport { intradayVolumeProfile, intradayStructureRead, aggregate15MinuteBars, INTRADAY_15M, intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE, applyPriceFloor, MIN_STOCK_PRICE_USD, MIN_AVG_VOLUME_SHARES };`).toString("base64"));
 
 const HOUR = 3600 * 1000, START = Math.floor(Date.now() / HOUR) * HOUR - 52 * HOUR;   // recent, so the ranking does not call the signal stale
 const bar = (i, o, h, l, c) => ({ date: new Date(START + i * HOUR).toISOString(), open: o, high: h, low: l, close: c });
@@ -170,4 +170,18 @@ assert.equal(one.score - none.score, 8); assert.equal(both.score - none.score, 2
 assert.equal(both.structure_strong, true); assert.equal(one.structure_strong, false); assert.equal(both.structure_confirmations, 2);
 assert.match(both.structure_text, /1-hour change of character 3 bars ago; 15-minute break of structure 1 bars ago/);
 assert.equal(rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`S${i}`, snapshot(`S${i}`)])), new Map()).candidates[0].structure_confirmations, undefined, "the 4H scan carries no structure fields");
+
+// 13) volume profile (information only): POC at the fullest price, value area around it, the nearest heavy level ahead, and it never changes the score
+const pbars = Array.from({ length: 150 }, (_, i) => (i % 2 ? { open: 100, high: 100.4, low: 99.8, close: 100.2, volume: 20000 } : { open: 101, high: 101.6, low: 100.9, close: 101.2, volume: 1000 }));
+pbars.push(...Array.from({ length: 40 }, () => ({ open: 103, high: 103.2, low: 102.9, close: 103.1, volume: 9000 })));
+const prof = rt.intradayVolumeProfile(pbars, 101.5, 0.4, "LONG");
+assert.ok(prof.poc > 99.8 && prof.poc < 100.4, "the POC sits where most volume traded");
+assert.ok(prof.val <= prof.poc && prof.vah >= prof.poc, "the value area surrounds the POC");
+assert.ok(prof.next_node > 102.5 && prof.next_node < 103.6, "the next heavy level above the price is the 103 shelf");
+assert.ok(["above the value area", "in the value area, above the POC"].includes(prof.position));
+assert.equal(rt.intradayVolumeProfile(pbars, 99.5, 0.4, "SHORT").next_node, null, "no heavy level below the lowest bar");
+assert.equal(rt.intradayVolumeProfile(pbars.slice(0, 50), 100, 0.4, "LONG"), null, "too few bars gives null");
+const withProf = { ...sn15, intraday_15m: { ...w15, profile: prof } }, withoutProf = { ...sn15, intraday_15m: { ...w15 } };
+const run = x => rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`P${i}`, { ...x, symbol: `P${i}` }])), new Map(), rt.INTRADAY_15M).candidates[0];
+assert.equal(run(withProf).score, run(withoutProf).score, "the profile does not change the score"); assert.deepEqual(run(withProf).volume_profile, prof); assert.equal(run(withoutProf).volume_profile, null);
 console.log("intraday scanner checks passed");

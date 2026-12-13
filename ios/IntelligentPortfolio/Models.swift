@@ -690,6 +690,16 @@ struct IntradayPick: Decodable, Identifiable, Hashable, Sendable {
     let structureConfirmations: Int?
     let structureStrong: Bool?
     let structureText: String?
+    /// Volume profile of the last week of 5-minute bars. Information only. Absent on older server data.
+    let volumeProfile: IntradayVolumeProfile?
+}
+
+struct IntradayVolumeProfile: Decodable, Hashable, Sendable {
+    let poc: Double
+    let val: Double
+    let vah: Double
+    let nextNode: Double?
+    let position: String
 }
 
 struct PatternScan: Decodable, Sendable {

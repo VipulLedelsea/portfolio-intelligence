@@ -1632,7 +1632,7 @@ const INTRADAY_4H = { field: "intraday", idea: "4-hour", bars: "hourly", ema: "1
 // "Intraday trading": the 1-hour Supertrend (10, 3) is the idea, the entry is a limit at the 15-minute 20-EMA, waiting 8 fifteen-minute bars (2 hours). Not backtested.
 const INTRADAY_15M_WAIT_BARS = 8;
 const INTRADAY_15M = { field: "intraday_15m", idea: "1-hour", bars: "15-minute", ema: "15-minute 20-EMA", listed: 4, tag: "1H/15m", horizon: 1, structure: true,
-  method: "1-hour idea, 15-minute entry: the 1-hour Supertrend (10, 3) turns up (or down). Entry is a limit at the 15-minute 20-EMA as it stood when that 1-hour bar closed, valid for the next 8 completed 15-minute bars (2 hours; it fills when price trades 0.03% through it). The stop is 2 ATRs (14) of 15-minute bars from the entry, which is 1R; target 1 is +1R, target 2 is +2R and target 3 is +3R. Price-action structure adds to the score: a break of structure, change of character or 20-bar breakout in the trade's direction on the 1-hour bars (+8) and on the 15-minute bars (+8, +4 more when both agree); a change of character against the trade takes 8 off. Close anything still open by the end of the trading day. This is NOT backtested (on daily Supertrend flips, structure alone added nothing in backtest59, so its value here is unproven): the only tested intraday scan (4-hour idea, 1-hour entry) is a different timeframe, and an earlier test found Supertrend on 30-minute bars and below lost money. Treat it as an experiment; it is not logged to the track record." };
+  method: "1-hour idea, 15-minute entry: the 1-hour Supertrend (10, 3) turns up (or down). Entry is a limit at the 15-minute 20-EMA as it stood when that 1-hour bar closed, valid for the next 8 completed 15-minute bars (2 hours; it fills when price trades 0.03% through it). The stop is 2 ATRs (14) of 15-minute bars from the entry, which is 1R; target 1 is +1R, target 2 is +2R and target 3 is +3R. Price-action structure adds to the score: a break of structure, change of character or 20-bar breakout in the trade's direction on the 1-hour bars (+8) and on the 15-minute bars (+8, +4 more when both agree); a change of character against the trade takes 8 off. Each card also shows the volume profile of the last week of 5-minute bars (point of control, value area and the next heavy-volume level), for information only: backtest60 found no reliable edge from it on daily flips, so it does not change the score. Close anything still open by the end of the trading day. This is NOT backtested (on daily Supertrend flips, structure alone added nothing in backtest59, so its value here is unproven): the only tested intraday scan (4-hour idea, 1-hour entry) is a different timeframe, and an earlier test found Supertrend on 30-minute bars and below lost money. Treat it as an experiment; it is not logged to the track record." };
 function scoreIntraday(snapshot, metadata = {}, cfg = INTRADAY_4H) {
   const t = snapshot[cfg.field];
   if (!t || !(t.entry > 0) || !(snapshot.price > 0)) return null;
@@ -1654,6 +1654,7 @@ function scoreIntraday(snapshot, metadata = {}, cfg = INTRADAY_4H) {
     currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
     price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
+    ...(cfg.structure ? { volume_profile: t.profile || null } : {}),
     ...(cfg.structure ? { structure_confirmations: confirmations, structure_against: against, structure_strong: confirmations === 2 && against === 0, structure_text: structureLabel(h1, m15, t.direction) } : {}),
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
     stop_price: t.stop, target_1: t.target_1, target_2: t.target_2, target_3: t.target_3, horizon_trading_days: cfg.horizon,
@@ -1723,6 +1724,39 @@ function aggregate15MinuteBars(bars5, now = Date.now()) {
   }
   return out;
 }
+// Volume profile over the last week of completed 5-minute bars (information only; backtest60 found no reliable edge from it on daily flips, so nothing here touches the score).
+// Each bar's volume is spread evenly over the bins its high-low range covers. POC = fullest bin; value area = the bins around it holding 70% of the volume.
+// `next_node` is the nearest heavy bin (at least 1.5x the average bin, a local peak) beyond the price in the trade's direction, a level where price may stall.
+function intradayVolumeProfile(bars5, price, atr, direction) {
+  if (!Array.isArray(bars5) || bars5.length < 100 || !(price > 0) || !(atr > 0)) return null;
+  let lo = Infinity, hi = -Infinity;
+  for (const bar of bars5) { if (bar.low < lo) lo = bar.low; if (bar.high > hi) hi = bar.high; }
+  if (!(hi > lo)) return null;
+  const nb = Math.min(400, Math.max(10, Math.ceil((hi - lo) / (0.5 * atr)))), bw = (hi - lo) / nb, vol = new Float64Array(nb);
+  for (const bar of bars5) {
+    if (!(bar.volume > 0)) continue;
+    const b0 = Math.min(nb - 1, Math.floor((bar.low - lo) / bw)), b1 = Math.min(nb - 1, Math.floor((bar.high - lo) / bw)), k = b1 - b0 + 1;
+    for (let b = b0; b <= b1; b++) vol[b] += bar.volume / k;
+  }
+  let total = 0, poc = 0;
+  for (let b = 0; b < nb; b++) { total += vol[b]; if (vol[b] > vol[poc]) poc = b; }
+  if (!(total > 0)) return null;
+  let vlo = poc, vhi = poc, acc = vol[poc];
+  while (acc < 0.7 * total && (vlo > 0 || vhi < nb - 1)) {
+    const down = vlo > 0 ? vol[vlo - 1] : -1, up = vhi < nb - 1 ? vol[vhi + 1] : -1;
+    if (up >= down) { vhi++; acc += vol[vhi]; } else { vlo--; acc += vol[vlo]; }
+  }
+  const center = b => lo + (b + 0.5) * bw, avg = total / nb, short = direction === "SHORT";
+  const val = lo + vlo * bw, vah = lo + (vhi + 1) * bw;
+  const cb = Math.min(nb - 1, Math.max(0, Math.floor((price - lo) / bw)));
+  let node = null;
+  for (let b = cb + (short ? -1 : 1); b >= 0 && b < nb; b += short ? -1 : 1) {
+    if (vol[b] >= 1.5 * avg && vol[b] >= (vol[b - 1] ?? 0) && vol[b] >= (vol[b + 1] ?? 0)) { node = center(b); break; }
+  }
+  const position = price > vah ? "above the value area" : price < val ? "below the value area" : price >= center(poc) ? "in the value area, above the POC" : "in the value area, below the POC";
+  return { poc: round(center(poc), 4), val: round(val, 4), vah: round(vah, 4), next_node: node == null ? null : round(node, 4), position };
+}
+
 const INTRADAY_15M_MAX_SYMBOLS = 150;
 async function attachIntraday15(snapshots) {
   const wanted = [...snapshots.values()].filter(snapshot => ["LONG", "SHORT"].includes(snapshot.supertrend_1h?.direction) && snapshot.supertrend_1h.bars_since_flip <= 2)
@@ -1735,9 +1769,11 @@ async function attachIntraday15(snapshots) {
   for (const symbol of wanted) {
     const snapshot = snapshots.get(symbol), item = payloads.get(symbol);
     if (!snapshot || !item) continue;
-    const rows = aggregate15MinuteBars(normalizeBars(item, "5minute"));
+    const bars5 = normalizeBars(item, "5minute").filter(bar => Date.parse(bar.date) <= Date.now() - 5 * 60000);
+    const rows = aggregate15MinuteBars(bars5);
     const entry = intradayInputs(rows, { direction: snapshot.supertrend_1h.direction, signal_confirmed_at: snapshot.supertrend_1h.signal_confirmed_at }, INTRADAY_15M_WAIT_BARS);
     if (entry) { try { entry.structure = intradayStructureRead(rows, snapshot.supertrend_1h.direction); } catch { /* structure is a bonus, never a failure */ } }
+    if (entry) { try { entry.profile = intradayVolumeProfile(bars5, snapshot.price, entry.atr, entry.direction); } catch { /* the profile is information only, never a failure */ } }
     snapshot.intraday_15m = entry;
   }
 }

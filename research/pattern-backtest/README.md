@@ -727,3 +727,12 @@ Both tests use the new stock rules (price $50+, average volume 1M+ shares). R = 
 - **Stop at the last swing low (1 to 4 ATR) + 2R target:** all +1.37%; structure up +2.15% (46.6% wins); breakout on volume +3.00%; CHoCH down in the last 10 days -0.16%. A structural stop with a 2R target looks better than the app's own exit, but it was not tested against the same stop distance placed without structure.
 - Conclusion: shipped as information only (swing labels, BOS/CHoCH lines and breakout markers on the idea chart; "Price structure" and "20-day breakout" rows in the signals list, marked weak). Nothing in the score, stop or exit reads it. Next test if wanted: the swing-low stop against an ATR stop of the same width, and the breakout as a score input judged on live picks.
 
+
+## Volume profile and point of control (backtest60, 2026-12-13)
+
+Same 802 daily Supertrend flips as backtest59 (flip up + ADX gate, next open, point-in-time S&P 500, 0.1% per side, price >= $50, average volume >= 1M). The profile is an approximation from daily bars (each day's volume spread evenly over its high-low range, 0.25-ATR bins, last 60 or 120 days, point in time): POC = fullest bin, value area = 70% of volume. `node backtest60.mjs`, output `backtest60.out`. No intraday history exists for 20 years, so an intraday profile cannot be tested.
+
+- **Position against the POC and value area does not sort flips reliably.** "Below POC" lost with a 60-day window (+0.59% vs +1.07% for all flips) and won with 120 days (+1.98%); "POC overhead within 3 ATR" flipped the same way (-0.06% to +1.44%). Results that change sign with the window are noise.
+- **Closest to a signal: clear air above** (volume in the 3 ATR above the close at most half the average): +1.65% (60 days) and +1.86% (120 days) vs +1.07%, but negative in 2006-15 and positive only in 2016-26, the same regime split as the Supertrend itself. Above the value-area high: +2.02% (60) and +1.21% (120), also negative in 2006-15.
+- **A stop just under the POC** (POC 0.5-4 ATR below the close, stop 0.25 ATR under it) beats the app's 2 ATR stop (+0.83% vs +0.36% at 2R), but the POC stop is wider (2.29 ATR on average). Against a plain stop of the same average width the gap shrinks to +0.15% (+0.83% vs +0.68%) at 2R and +0.14% at 3R: within noise.
+- **Decision:** nothing is added to the score, stop or exit. Information only, if shown at all.

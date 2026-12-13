@@ -1,0 +1,100 @@
+
+################ window 60 days: 802 flips ################
+
+=== APP EXIT (close under Supertrend line) ===
+all flips                                      n= 802 win  42.4% avg   1.07% avg win 11.04% avg loss  -6.27% days  39 | 2006-15  -0.21% (181) | 2016-26   1.44% (621)
+close above POC                                n= 603 win  43.0% avg   1.23% avg win 10.64% avg loss  -5.86% days  38 | 2006-15   0.08% (127) | 2016-26   1.53% (476)
+close below POC                                n= 199 win  40.7% avg   0.59% avg win 12.31% avg loss  -7.45% days  39 | 2006-15  -0.90% (54) | 2016-26   1.14% (145)
+above POC by 0-1 ATR                           n= 119 win  46.2% avg   0.28% avg win  8.44% avg loss  -6.73% days  40 | 2006-15  -0.33% (35) | 2016-26   0.54% (84)
+above POC by 1-3 ATR                           n= 329 win  44.4% avg   1.29% avg win  9.89% avg loss  -5.57% days  39 | 2006-15   1.37% (65) | 2016-26   1.28% (264)
+above POC by more than 3 ATR                   n= 155 win  37.4% avg   1.80% avg win 14.60% avg loss  -5.85% days  37 | 2006-15  -2.51% (27) | 2016-26   2.71% (128)
+below POC by 0-1 ATR                           n= 104 win  37.5% avg  -0.24% avg win 11.83% avg loss  -7.48% days  37 | 2006-15  -1.67% (23) | 2016-26   0.17% (81)
+below POC by 1-3 ATR                           n=  72 win  41.7% avg   0.21% avg win 11.06% avg loss  -7.55% days  40 | 2006-15   0.32% (25) | 2016-26   0.14% (47)
+below POC by more than 3 ATR                   n=  23 win  52.2% avg   5.53% avg win 16.96% avg loss  -6.93% days  44 | 2006-15  -3.01% (6) | 2016-26   8.55% (17)
+inside value area                              n= 428 win  40.4% avg   0.28% avg win 10.76% avg loss  -6.82% days  38 | 2006-15   0.24% (102) | 2016-26   0.30% (326)
+above value area high                          n= 336 win  44.0% avg   2.02% avg win 11.30% avg loss  -5.29% days  39 | 2006-15  -0.90% (65) | 2016-26   2.72% (271)
+below value area low                           n=  38 win  50.0% avg   1.47% avg win 11.50% avg loss  -8.57% days  37 | 2006-15  -0.36% (14) | 2016-26   2.53% (24)
+clear air above (volume overhead <= 0.5x avg)  n= 342 win  42.1% avg   1.65% avg win 11.50% avg loss  -5.52% days  39 | 2006-15  -0.75% (69) | 2016-26   2.25% (273)
+middle overhead volume                         n= 388 win  42.8% avg   0.65% avg win 10.45% avg loss  -6.69% days  38 | 2006-15   0.33% (87) | 2016-26   0.74% (301)
+heavy overhead volume (>= 1.5x avg)            n=  72 win  41.7% avg   0.59% avg win 12.04% avg loss  -7.59% days  40 | 2006-15  -0.62% (25) | 2016-26   1.24% (47)
+POC overhead within 3 ATR (resistance)         n= 176 win  39.2% avg  -0.06% avg win 11.50% avg loss  -7.51% days  38 | 2006-15  -0.63% (48) | 2016-26   0.16% (128)
+
+=== STOP 2 ATR + TARGET 3R ===
+all flips                                      n= 802 win  32.3% avg   0.90% avg win 14.66% avg loss  -5.66% days  32 | 2006-15   0.12% (181) | 2016-26   1.13% (621)
+close above POC                                n= 603 win  32.3% avg   0.91% avg win 13.88% avg loss  -5.30% days  31 | 2006-15  -0.03% (127) | 2016-26   1.16% (476)
+close below POC                                n= 199 win  32.2% avg   0.90% avg win 17.04% avg loss  -6.76% days  32 | 2006-15   0.47% (54) | 2016-26   1.05% (145)
+above POC by 0-1 ATR                           n= 119 win  29.4% avg  -0.50% avg win 13.65% avg loss  -6.40% days  34 | 2006-15  -0.75% (35) | 2016-26  -0.39% (84)
+above POC by 1-3 ATR                           n= 329 win  36.2% avg   1.72% avg win 13.75% avg loss  -5.10% days  32 | 2006-15   1.58% (65) | 2016-26   1.75% (264)
+above POC by more than 3 ATR                   n= 155 win  26.5% avg   0.26% avg win 14.46% avg loss  -4.85% days  27 | 2006-15  -2.98% (27) | 2016-26   0.94% (128)
+below POC by 0-1 ATR                           n= 104 win  29.8% avg   0.22% avg win 16.67% avg loss  -6.77% days  33 | 2006-15  -1.12% (23) | 2016-26   0.60% (81)
+below POC by 1-3 ATR                           n=  72 win  31.9% avg   0.82% avg win 16.47% avg loss  -6.52% days  31 | 2006-15   0.61% (25) | 2016-26   0.94% (47)
+below POC by more than 3 ATR                   n=  23 win  43.5% avg   4.18% avg win 19.48% avg loss  -7.59% days  30 | 2006-15   6.01% (6) | 2016-26   3.53% (17)
+inside value area                              n= 428 win  30.1% avg   0.30% avg win 15.07% avg loss  -6.07% days  31 | 2006-15  -0.30% (102) | 2016-26   0.49% (326)
+above value area high                          n= 336 win  33.9% avg   1.36% avg win 13.62% avg loss  -4.93% days  32 | 2006-15  -0.08% (65) | 2016-26   1.71% (271)
+below value area low                           n=  38 win  42.1% avg   3.61% avg win 18.83% avg loss  -7.46% days  32 | 2006-15   4.06% (14) | 2016-26   3.35% (24)
+clear air above (volume overhead <= 0.5x avg)  n= 342 win  33.3% avg   1.08% avg win 13.25% avg loss  -5.01% days  31 | 2006-15  -0.20% (69) | 2016-26   1.40% (273)
+middle overhead volume                         n= 388 win  31.7% avg   0.86% avg win 15.42% avg loss  -5.90% days  32 | 2006-15   0.61% (87) | 2016-26   0.93% (301)
+heavy overhead volume (>= 1.5x avg)            n=  72 win  30.6% avg   0.32% avg win 17.73% avg loss  -7.34% days  33 | 2006-15  -0.72% (25) | 2016-26   0.87% (47)
+POC overhead within 3 ATR (resistance)         n= 176 win  30.7% avg   0.47% avg win 16.59% avg loss  -6.67% days  32 | 2006-15  -0.22% (48) | 2016-26   0.72% (128)
+
+=== STOP UNDER POC vs SAME-RISK PLAIN STOP, target 2R (POC 0.5-4 ATR under the close, n=458) ===
+stop under POC                                 n= 458 win  41.5% avg   0.83% avg win  9.99% avg loss  -5.67% days  28 | 2006-15   0.75% (97) | 2016-26   0.85% (361)
+plain 2 ATR stop (app default)                 n= 458 win  39.7% avg   0.36% avg win  9.00% avg loss  -5.34% days  23 | 2006-15   0.07% (97) | 2016-26   0.44% (361)
+plain 2.29 ATR stop (same average width)       n= 458 win  40.4% avg   0.68% avg win 10.44% avg loss  -5.94% days  27 | 2006-15   0.02% (97) | 2016-26   0.85% (361)
+average POC-stop width 2.29 ATR (plain is 2.00)
+
+=== STOP UNDER POC vs SAME-RISK PLAIN STOP, target 3R (POC 0.5-4 ATR under the close, n=458) ===
+stop under POC                                 n= 458 win  35.2% avg   1.25% avg win 13.96% avg loss  -5.64% days  36 | 2006-15   0.59% (97) | 2016-26   1.42% (361)
+plain 2 ATR stop (app default)                 n= 458 win  33.6% avg   1.11% avg win 13.64% avg loss  -5.24% days  31 | 2006-15   0.62% (97) | 2016-26   1.24% (361)
+plain 2.29 ATR stop (same average width)       n= 458 win  34.1% avg   1.11% avg win 14.56% avg loss  -5.84% days  38 | 2006-15   0.57% (97) | 2016-26   1.26% (361)
+average POC-stop width 2.29 ATR (plain is 2.00)
+
+################ window 120 days: 802 flips ################
+
+=== APP EXIT (close under Supertrend line) ===
+all flips                                      n= 802 win  42.4% avg   1.07% avg win 11.04% avg loss  -6.27% days  39 | 2006-15  -0.21% (181) | 2016-26   1.44% (621)
+close above POC                                n= 609 win  41.7% avg   0.78% avg win 10.33% avg loss  -6.05% days  38 | 2006-15  -0.58% (133) | 2016-26   1.16% (476)
+close below POC                                n= 193 win  44.6% avg   1.98% avg win 13.11% avg loss  -6.97% days  39 | 2006-15   0.82% (48) | 2016-26   2.36% (145)
+above POC by 0-1 ATR                           n= 102 win  43.1% avg   0.44% avg win 10.03% avg loss  -6.83% days  40 | 2006-15  -0.12% (30) | 2016-26   0.68% (72)
+above POC by 1-3 ATR                           n= 224 win  44.6% avg   1.20% avg win 10.79% avg loss  -6.53% days  42 | 2006-15  -0.32% (44) | 2016-26   1.58% (180)
+above POC by more than 3 ATR                   n= 283 win  38.9% avg   0.57% avg win 10.04% avg loss  -5.46% days  35 | 2006-15  -1.02% (59) | 2016-26   0.99% (224)
+below POC by 0-1 ATR                           n=  72 win  38.9% avg  -0.11% avg win 10.81% avg loss  -7.06% days  36 | 2006-15   2.15% (13) | 2016-26  -0.61% (59)
+below POC by 1-3 ATR                           n=  71 win  54.9% avg   3.01% avg win 11.11% avg loss  -6.85% days  43 | 2006-15   5.15% (18) | 2016-26   2.29% (53)
+below POC by more than 3 ATR                   n=  50 win  38.0% avg   3.51% avg win 20.62% avg loss  -6.97% days  38 | 2006-15  -4.79% (17) | 2016-26   7.79% (33)
+inside value area                              n= 399 win  41.6% avg   0.54% avg win 10.76% avg loss  -6.74% days  37 | 2006-15  -0.36% (89) | 2016-26   0.80% (310)
+above value area high                          n= 350 win  41.7% avg   1.21% avg win 10.65% avg loss  -5.54% days  39 | 2006-15  -0.76% (71) | 2016-26   1.72% (279)
+below value area low                           n=  53 win  52.8% avg   4.08% avg win 14.68% avg loss  -7.79% days  46 | 2006-15   2.28% (21) | 2016-26   5.27% (32)
+clear air above (volume overhead <= 0.5x avg)  n= 332 win  44.3% avg   1.86% avg win 11.02% avg loss  -5.41% days  40 | 2006-15  -0.73% (67) | 2016-26   2.52% (265)
+middle overhead volume                         n= 402 win  38.8% avg   0.20% avg win 11.06% avg loss  -6.68% days  37 | 2006-15  -0.15% (97) | 2016-26   0.32% (305)
+heavy overhead volume (>= 1.5x avg)            n=  68 win  54.4% avg   2.30% avg win 10.99% avg loss  -8.07% days  43 | 2006-15   1.48% (17) | 2016-26   2.58% (51)
+POC overhead within 3 ATR (resistance)         n= 143 win  46.9% avg   1.44% avg win 10.98% avg loss  -6.97% days  40 | 2006-15   3.89% (31) | 2016-26   0.76% (112)
+
+=== STOP 2 ATR + TARGET 3R ===
+all flips                                      n= 802 win  32.3% avg   0.90% avg win 14.66% avg loss  -5.66% days  32 | 2006-15   0.12% (181) | 2016-26   1.13% (621)
+close above POC                                n= 609 win  31.5% avg   0.64% avg win 13.63% avg loss  -5.34% days  32 | 2006-15  -0.33% (133) | 2016-26   0.91% (476)
+close below POC                                n= 193 win  34.7% avg   1.72% avg win 17.60% avg loss  -6.72% days  31 | 2006-15   1.35% (48) | 2016-26   1.85% (145)
+above POC by 0-1 ATR                           n= 102 win  28.4% avg  -0.38% avg win 14.94% avg loss  -6.46% days  35 | 2006-15   0.12% (30) | 2016-26  -0.59% (72)
+above POC by 1-3 ATR                           n= 224 win  35.3% avg   1.17% avg win 13.30% avg loss  -5.45% days  32 | 2006-15  -0.18% (44) | 2016-26   1.49% (180)
+above POC by more than 3 ATR                   n= 283 win  29.7% avg   0.60% avg win 13.50% avg loss  -4.85% days  30 | 2006-15  -0.66% (59) | 2016-26   0.93% (224)
+below POC by 0-1 ATR                           n=  72 win  27.8% avg  -0.65% avg win 15.82% avg loss  -6.98% days  33 | 2006-15   0.42% (13) | 2016-26  -0.89% (59)
+below POC by 1-3 ATR                           n=  71 win  42.3% avg   3.43% avg win 16.87% avg loss  -6.41% days  31 | 2006-15   5.25% (18) | 2016-26   2.81% (53)
+below POC by more than 3 ATR                   n=  50 win  34.0% avg   2.71% avg win 21.00% avg loss  -6.70% days  27 | 2006-15  -2.08% (17) | 2016-26   5.18% (33)
+inside value area                              n= 399 win  30.1% avg   0.25% avg win 14.98% avg loss  -6.08% days  30 | 2006-15  -0.52% (89) | 2016-26   0.47% (310)
+above value area high                          n= 350 win  32.6% avg   0.98% avg win 13.28% avg loss  -4.96% days  32 | 2006-15  -0.18% (71) | 2016-26   1.27% (279)
+below value area low                           n=  53 win  47.2% avg   5.31% avg win 19.42% avg loss  -7.29% days  36 | 2006-15   3.84% (21) | 2016-26   6.27% (32)
+clear air above (volume overhead <= 0.5x avg)  n= 332 win  34.6% avg   1.36% avg win 13.35% avg loss  -4.99% days  32 | 2006-15   0.31% (67) | 2016-26   1.63% (265)
+middle overhead volume                         n= 402 win  29.1% avg   0.23% avg win 15.45% avg loss  -6.02% days  31 | 2006-15  -0.40% (97) | 2016-26   0.43% (305)
+heavy overhead volume (>= 1.5x avg)            n=  68 win  39.7% avg   2.64% avg win 16.85% avg loss  -6.71% days  32 | 2006-15   2.32% (17) | 2016-26   2.75% (51)
+POC overhead within 3 ATR (resistance)         n= 143 win  35.0% avg   1.38% avg win 16.45% avg loss  -6.73% days  32 | 2006-15   3.23% (31) | 2016-26   0.86% (112)
+
+=== STOP UNDER POC vs SAME-RISK PLAIN STOP, target 2R (POC 0.5-4 ATR under the close, n=356) ===
+stop under POC                                 n= 356 win  41.0% avg   0.89% avg win 10.88% avg loss  -6.05% days  32 | 2006-15   0.54% (79) | 2016-26   0.99% (277)
+plain 2 ATR stop (app default)                 n= 356 win  40.2% avg   0.31% avg win  9.26% avg loss  -5.70% days  25 | 2006-15   0.24% (79) | 2016-26   0.33% (277)
+plain 2.41 ATR stop (same average width)       n= 356 win  41.6% avg   0.66% avg win 10.92% avg loss  -6.65% days  31 | 2006-15   0.84% (79) | 2016-26   0.60% (277)
+average POC-stop width 2.41 ATR (plain is 2.00)
+
+=== STOP UNDER POC vs SAME-RISK PLAIN STOP, target 3R (POC 0.5-4 ATR under the close, n=356) ===
+stop under POC                                 n= 356 win  36.2% avg   1.24% avg win 14.07% avg loss  -6.05% days  41 | 2006-15   0.38% (79) | 2016-26   1.49% (277)
+plain 2 ATR stop (app default)                 n= 356 win  35.1% avg   1.08% avg win 13.41% avg loss  -5.60% days  33 | 2006-15   0.88% (79) | 2016-26   1.13% (277)
+plain 2.41 ATR stop (same average width)       n= 356 win  36.2% avg   1.13% avg win 14.61% avg loss  -6.53% days  43 | 2006-15   1.61% (79) | 2016-26   0.99% (277)
+average POC-stop width 2.41 ATR (plain is 2.00)
