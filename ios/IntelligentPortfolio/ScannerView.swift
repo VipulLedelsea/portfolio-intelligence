@@ -1158,6 +1158,10 @@ private struct IntradayRow: View {
                 Text("\(pick.symbol) · \(short ? "Short" : "Long")").font(.headline)
                 Text("\(pick.company) · \(Int(pick.score))/100").font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
                 Text(status).font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.sky)
+                if let vp = pick.volumeProfile {
+                    Text("POC \(money(vp.poc)) · value area \(money(vp.val))–\(money(vp.vah)) · \(vp.position)\(vp.nextNode.map { " · next heavy level \(money($0))" } ?? "")")
+                        .font(.caption2).foregroundStyle(AppTheme.muted)
+                }
                 if let text = pick.structureText, !text.isEmpty {
                     Text("\(pick.structureStrong == true ? "Strong · " : "")\(text)").font(.caption2).foregroundStyle(pick.structureStrong == true ? AppTheme.mint : AppTheme.muted)
                 }
