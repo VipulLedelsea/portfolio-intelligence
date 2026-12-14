@@ -686,6 +686,9 @@ struct IntradayPick: Decodable, Identifiable, Hashable, Sendable {
     let target1: Double
     let target2: Double
     let target3: Double?
+    /// True when a waiting limit sits more than 1R from price, so it fills only on a pullback. Absent on older server data.
+    let waitingFar: Bool?
+    let priceFromLimitPct: Double?
     /// Price-action structure (break of structure, change of character, breakout) on the 1-hour and 15-minute bars. Absent on older server data.
     let structureConfirmations: Int?
     let structureStrong: Bool?

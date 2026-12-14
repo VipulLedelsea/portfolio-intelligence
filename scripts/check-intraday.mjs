@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8").replace(/^export default \{/m, "const __default = {");
 const structureSource = readFileSync(fileURLToPath(new URL("../worker/structure.js", import.meta.url)), "utf8");
-const rt = await import("data:text/javascript;base64," + Buffer.from(`${structureSource}\n${source}\nexport { intradayVolumeProfile, intradayStructureRead, aggregate15MinuteBars, INTRADAY_15M, intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE, applyPriceFloor, MIN_STOCK_PRICE_USD, MIN_AVG_VOLUME_SHARES };`).toString("base64"));
+const rt = await import("data:text/javascript;base64," + Buffer.from(`${structureSource}\n${source}\nexport { buildIntraday15Scan, intradayVolumeProfile, intradayStructureRead, aggregate15MinuteBars, INTRADAY_15M, intradayInputs, scoreIntraday, buildIntradayScan, buildRanking, RANK_EVIDENCE, applyPriceFloor, MIN_STOCK_PRICE_USD, MIN_AVG_VOLUME_SHARES };`).toString("base64"));
 
 const HOUR = 3600 * 1000, START = Math.floor(Date.now() / HOUR) * HOUR - 52 * HOUR;   // recent, so the ranking does not call the signal stale
 const bar = (i, o, h, l, c) => ({ date: new Date(START + i * HOUR).toISOString(), open: o, high: h, low: l, close: c });
@@ -135,6 +135,7 @@ const Q = 15 * 60 * 1000, QS = Math.floor(Date.now() / Q) * Q - 60 * Q;
 const qbar = (i, o, h, l, c) => ({ date: new Date(QS + i * Q).toISOString(), open: o, high: h, low: l, close: c });
 const qrows = Array.from({ length: 50 }, (_, i) => { const c = 100 + i * 0.1; return qbar(i, c - 0.05, c + 0.2, c - 0.2, c); });
 const st15 = { direction: "LONG", signal_confirmed_at: new Date(QS + 50 * Q).toISOString() };
+const INT15 = { ...rt.INTRADAY_15M, now: Date.parse(st15.signal_confirmed_at) + 3600000 };   // "now" is an hour after the 1-hour signal, so the same-session rule does not depend on the clock
 let r15 = rt.intradayInputs(qrows, st15, 8);
 assert.equal(r15.status, "WAITING"); assert.equal(r15.bars_left, 8);
 r15 = rt.intradayInputs([...qrows, qbar(50, 106, 106.5, 105.9, 106.2), qbar(51, 106, 106.5, 105.9, 106.2)], st15, 8);
@@ -142,7 +143,7 @@ assert.equal(r15.bars_left, 6, "bars left counts 15-minute bars");
 assert.equal(rt.intradayInputs([...qrows, ...Array.from({ length: 8 }, (_, i) => qbar(50 + i, 106, 106.5, 105.9, 106.2))], st15, 8), null, "the order expires after 8 bars");
 const w15 = rt.intradayInputs(qrows, st15, 8);
 const sn15 = { symbol: "QTR", price: w15.entry + 0.1, history: [1], currency_symbol: "$", price_decimals: 2, daily_adx: { value: 25, rising: true }, daily_supertrend: { direction: "LONG" }, intraday_15m: rt.intradayInputs(qrows, st15, 8) };
-const scan15 = rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`S${i}`, { ...sn15, symbol: `S${i}` }])), new Map(), rt.INTRADAY_15M);
+const scan15 = rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`S${i}`, { ...sn15, symbol: `S${i}` }])), new Map(), INT15);
 assert.equal(scan15.available, true); assert.equal(scan15.candidates.length, 20);
 assert.match(scan15.candidates[0].label, /^1-hour Supertrend turned up; buy limit at the 15-minute 20-EMA, 8 15-minute bars left$/);
 assert.equal(scan15.candidates[0].horizon_trading_days, 1); assert.match(scan15.method, /backtest56, plan B/); assert.doesNotMatch(scan15.method, /NOT backtested/);
@@ -164,7 +165,7 @@ for (let n = 70; n <= 140 && !(upRead && downRead); n++) {
 assert.ok(upRead, "a rising zig-zag shows a fresh break of structure for a long");
 assert.equal(upRead.longRead.turned_against, false); assert.equal(upRead.shortRead.confirmed, false, "the same break is no confirmation for a short");
 const sn = (extra, h1) => ({ ...snapshot("STR", { intraday: null, intraday_15m: { ...rt.intradayInputs(qrows, st15, 8), structure: extra }, supertrend_1h: { direction: "LONG", structure: h1 } }) });
-const scoreOf = (m15, h1) => { const x = sn(m15, h1); x.price = x.intraday_15m.entry + 0.1; return rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`T${i}`, { ...x, symbol: `T${i}` }])), new Map(), rt.INTRADAY_15M).candidates[0]; };
+const scoreOf = (m15, h1) => { const x = sn(m15, h1); x.price = x.intraday_15m.entry + 0.1; return rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`T${i}`, { ...x, symbol: `T${i}` }])), new Map(), INT15).candidates[0]; };
 const none = scoreOf(null, null), one = scoreOf({ confirmed: true, event: { kind: "BOS", age: 1 } }, null), both = scoreOf({ confirmed: true, event: { kind: "BOS", age: 1 } }, { confirmed: true, event: { kind: "CHOCH", age: 3 } }), bad = scoreOf({ turned_against: true, confirmed: false }, null);
 assert.equal(one.score - none.score, 8); assert.equal(both.score - none.score, 20); assert.equal(none.score - bad.score, 8);
 assert.equal(both.structure_strong, true); assert.equal(one.structure_strong, false); assert.equal(both.structure_confirmations, 2);
@@ -182,6 +183,20 @@ assert.ok(["above the value area", "in the value area, above the POC"].includes(
 assert.equal(rt.intradayVolumeProfile(pbars, 99.5, 0.4, "SHORT").next_node, null, "no heavy level below the lowest bar");
 assert.equal(rt.intradayVolumeProfile(pbars.slice(0, 50), 100, 0.4, "LONG"), null, "too few bars gives null");
 const withProf = { ...sn15, intraday_15m: { ...w15, profile: prof } }, withoutProf = { ...sn15, intraday_15m: { ...w15 } };
-const run = x => rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`P${i}`, { ...x, symbol: `P${i}` }])), new Map(), rt.INTRADAY_15M).candidates[0];
+const run = x => rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`P${i}`, { ...x, symbol: `P${i}` }])), new Map(), INT15).candidates[0];
 assert.equal(run(withProf).score, run(withoutProf).score, "the profile does not change the score"); assert.deepEqual(run(withProf).volume_profile, prof); assert.equal(run(withoutProf).volume_profile, null);
+
+// 14) the Intraday trading scan keeps a waiting limit even when price has run past target 1, drops a filled trade there, and only lists today's session while the market is open
+const farUp = { ...sn15, price: w15.target_1 + 0.5 }, farFilled = { ...sn15, price: w15.target_1 + 0.5, intraday_15m: { ...sn15.intraday_15m, status: "FILLED", bars_since_fill: 1 } };
+const listed = x => rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`F${i}`, { ...x, symbol: `F${i}` }])), new Map(), INT15).candidates;
+assert.equal(listed(farUp).length, 20, "a waiting limit far from price is still listed"); assert.equal(listed(farUp)[0].waiting_far, true);
+assert.match(listed(farUp)[0].label, /price is [\d.]+% above the limit, so it fills only on a pullback/); assert.ok(listed(farUp)[0].price_from_limit_pct > 0);
+assert.equal(listed(farFilled).length, 0, "a filled trade past target 1 is over");
+assert.equal(listed(sn15)[0].waiting_far, false);
+assert.equal(rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`G${i}`, { ...snapshot(`G${i}`), price: w0.target_1 + 0.5 }])), new Map()).candidates.length, 0, "the 4H scan still drops a waiting order once price is past target 1");
+assert.equal(rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`H${i}`, { ...sn15, symbol: `H${i}` }])), new Map(), { ...INT15, now: INT15.now + 30 * 3600000 }).candidates.length, 0, "yesterday's flip is not today's idea");
+const closed = await rt.buildIntraday15Scan(new Map(), new Map(), new Date("2026-12-12T15:00:00Z"));   // a Saturday
+assert.equal(closed.available, true); assert.equal(closed.market_closed, true); assert.equal(closed.candidates.length, 0);
+const evening = await rt.buildIntraday15Scan(new Map(), new Map(), new Date("2026-12-14T21:15:00Z"));   // Monday 4:15 PM Eastern, after the close
+assert.equal(evening.market_closed, true);
 console.log("intraday scanner checks passed");
