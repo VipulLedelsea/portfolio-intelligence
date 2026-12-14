@@ -1125,7 +1125,7 @@ private struct IntradayScanSection: View {
                 Image(systemName: "bolt.horizontal").foregroundStyle(AppTheme.sky)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("1-hour idea, 15-minute entry").font(.headline)
-                    Text("The 1-hour trend just turned. The entry is a limit at the 15-minute 20-EMA, good for 8 bars. The stop is 2 ATRs of 15-minute bars, and targets are 1R, 2R and 3R. A break of structure or change of character on the 1-hour or 15-minute bars adds to the strength. Close anything still open by the end of the day. Experimental and not backtested.")
+                    Text("The 1-hour trend just turned. The entry is a limit at the 15-minute 20-EMA, good for 8 bars. The stop is 2 ATRs of 15-minute bars, and targets are 1R, 2R and 3R. A break of structure or change of character on the 1-hour or 15-minute bars adds to the strength. Close anything still open by the end of the day. Experimental: a 73-day backtest of this set-up found no edge, so treat it as a watch list, not a signal.")
                         .font(.footnote).foregroundStyle(AppTheme.muted)
                 }
                 Spacer(minLength: 0)

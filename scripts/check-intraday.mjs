@@ -145,7 +145,7 @@ const sn15 = { symbol: "QTR", price: w15.entry + 0.1, history: [1], currency_sym
 const scan15 = rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`S${i}`, { ...sn15, symbol: `S${i}` }])), new Map(), rt.INTRADAY_15M);
 assert.equal(scan15.available, true); assert.equal(scan15.candidates.length, 20);
 assert.match(scan15.candidates[0].label, /^1-hour Supertrend turned up; buy limit at the 15-minute 20-EMA, 8 15-minute bars left$/);
-assert.equal(scan15.candidates[0].horizon_trading_days, 1); assert.match(scan15.method, /NOT backtested/);
+assert.equal(scan15.candidates[0].horizon_trading_days, 1); assert.match(scan15.method, /backtest56, plan B/); assert.doesNotMatch(scan15.method, /NOT backtested/);
 // the 4H scan is unchanged by the new field
 assert.match(rt.buildIntradayScan(new Map(Array.from({ length: 50 }, (_, i) => [`S${i}`, snapshot(`S${i}`)])), new Map()).candidates[0].label, /^4-hour Supertrend turned up; buy limit at the 1-hour 20-EMA/);
 
