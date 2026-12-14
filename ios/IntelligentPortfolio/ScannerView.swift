@@ -1147,7 +1147,10 @@ private struct IntradayRow: View {
     private var short: Bool { pick.direction == "SHORT" }
     private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
     private var status: String {
-        if pick.status == "WAITING" { return "\(short ? "Sell-short" : "Buy") limit \(money(pick.signalClose)) · \(pick.barsLeft ?? 0) of 8 bars left" }
+        if pick.status == "WAITING" {
+            let far = pick.waitingFar == true ? String(format: " · price %.1f%% %@ the limit, fills on a pullback", abs(pick.priceFromLimitPct ?? 0), short ? "below" : "above") : ""
+            return "\(short ? "Sell-short" : "Buy") limit \(money(pick.signalClose)) · \(pick.barsLeft ?? 0) of 8 bars left\(far)"
+        }
         return "Filled at \(money(pick.signalClose)) · trade open"
     }
 

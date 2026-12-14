@@ -1631,14 +1631,20 @@ function buildToolkitScan(snapshots, metadata) {
 const INTRADAY_4H = { field: "intraday", idea: "4-hour", bars: "hourly", ema: "1-hour 20-EMA", tag: "4H/1H", horizon: 10 };
 // "Intraday trading": the 1-hour Supertrend (10, 3) is the idea, the entry is a limit at the 15-minute 20-EMA, waiting 8 fifteen-minute bars (2 hours). Not backtested.
 const INTRADAY_15M_WAIT_BARS = 8;
-const INTRADAY_15M = { field: "intraday_15m", idea: "1-hour", bars: "15-minute", ema: "15-minute 20-EMA", listed: 4, tag: "1H/15m", horizon: 1, structure: true,
-  method: "1-hour idea, 15-minute entry: the 1-hour Supertrend (10, 3) turns up (or down). Entry is a limit at the 15-minute 20-EMA as it stood when that 1-hour bar closed, valid for the next 8 completed 15-minute bars (2 hours; it fills when price trades 0.03% through it). The stop is 2 ATRs (14) of 15-minute bars from the entry, which is 1R; target 1 is +1R, target 2 is +2R and target 3 is +3R. Price-action structure adds to the score: a break of structure, change of character or 20-bar breakout in the trade's direction on the 1-hour bars (+8) and on the 15-minute bars (+8, +4 more when both agree); a change of character against the trade takes 8 off. Each card also shows the volume profile of the last week of 5-minute bars (point of control, value area and the next heavy-volume level), for information only: backtest60 found no reliable edge from it on daily flips, so it does not change the score. Close anything still open by the end of the trading day. Evidence: this exact set-up (1-hour idea, 15-minute entry) was backtested over 73 days (backtest56, plan B) and found nothing: every row was at or below zero against random stocks (best +0.08%, t 0.7), because the stops are only about 1% and costs take a large share. That is one short market stretch, so it is weak evidence, but it is not support. The positive intraday result belongs to the 4-hour idea / 1-hour entry scan, and structure alone added nothing on daily flips (backtest59), so its value here is unproven too. Treat this as an experiment; it is not logged to the track record." };
+const INTRADAY_15M = { field: "intraday_15m", idea: "1-hour", bars: "15-minute", ema: "15-minute 20-EMA", listed: 4, tag: "1H/15m", horizon: 1, structure: true, keepWaiting: true, sameSession: true,
+  method: "1-hour idea, 15-minute entry: the 1-hour Supertrend (10, 3) turns up (or down). Entry is a limit at the 15-minute 20-EMA as it stood when that 1-hour bar closed, valid for the next 8 completed 15-minute bars (2 hours; it fills when price trades 0.03% through it). The stop is 2 ATRs (14) of 15-minute bars from the entry, which is 1R; target 1 is +1R, target 2 is +2R and target 3 is +3R. Price-action structure adds to the score: a break of structure, change of character or 20-bar breakout in the trade's direction on the 1-hour bars (+8) and on the 15-minute bars (+8, +4 more when both agree); a change of character against the trade takes 8 off. Each card also shows the volume profile of the last week of 5-minute bars (point of control, value area and the next heavy-volume level), for information only: backtest60 found no reliable edge from it on daily flips, so it does not change the score. A waiting limit stays listed even when price has run more than 1R away from it (it then says it fills only on a pullback). Picks are from today's session only, and the section is empty once the market is closed. Close anything still open by the end of the trading day. Evidence: this exact set-up (1-hour idea, 15-minute entry) was backtested over 73 days (backtest56, plan B) and found nothing: every row was at or below zero against random stocks (best +0.08%, t 0.7), because the stops are only about 1% and costs take a large share. That is one short market stretch, so it is weak evidence, but it is not support. The positive intraday result belongs to the 4-hour idea / 1-hour entry scan, and structure alone added nothing on daily flips (backtest59), so its value here is unproven too. Treat this as an experiment; it is not logged to the track record." };
 function scoreIntraday(snapshot, metadata = {}, cfg = INTRADAY_4H) {
   const t = snapshot[cfg.field];
   if (!t || !(t.entry > 0) || !(snapshot.price > 0)) return null;
   const short = t.direction === "SHORT";
   if (t.status === "FILLED" && !(t.bars_since_fill <= (cfg.listed ?? INTRADAY_FILLED_LISTED_BARS))) return null;   // filled too long ago to enter now
-  if (short ? snapshot.price >= t.stop || snapshot.price <= t.target_1 : snapshot.price <= t.stop || snapshot.price >= t.target_1) return null;
+  // Intraday trading: only picks from today's session (the order is good for 2 hours and the trade closes by the end of the day, so yesterday's afternoon flip is not today's idea).
+  if (cfg.sameSession) { const day = marketDayFormatter(MARKETS.US.tz); if (day.format(new Date(Date.parse(t.signal_at))) !== day.format(new Date(cfg.now ?? Date.now()))) return null; }
+  const beyondStop = short ? snapshot.price >= t.stop : snapshot.price <= t.stop, beyondTarget = short ? snapshot.price <= t.target_1 : snapshot.price >= t.target_1;
+  // A filled trade is over once the stop or target 1 is reached. A WAITING limit is not: on 15-minute bars R is only about 0.6% to 0.8%, so price often sits more than 1R from the limit
+  // after the 1-hour flip, and that resting order (it fills only on a pullback) is still a valid idea, so the Intraday trading scan keeps it and says how far away it is.
+  const waitingFar = Boolean(cfg.keepWaiting) && t.status === "WAITING" && beyondTarget;
+  if (beyondStop || (beyondTarget && !waitingFar)) return null;
   const adx = numeric(snapshot.daily_adx?.value) || 0, dailyAligned = snapshot.daily_supertrend?.direction === t.direction, adxOk = adx >= 20 && Boolean(snapshot.daily_adx?.rising);
   // Intraday trading only: price-action structure (BOS / CHoCH / breakout in the trade's direction) on the 1-hour and 15-minute bars adds to the score; a change of character against it takes away.
   const h1 = cfg.structure ? snapshot.supertrend_1h?.structure : null, m15 = cfg.structure ? t.structure : null;
@@ -1647,13 +1653,14 @@ function scoreIntraday(snapshot, metadata = {}, cfg = INTRADAY_4H) {
   const score = round(clamp(58 + (dailyAligned ? 5 : 0) + (adxOk ? 5 : 0) + (t.status === "WAITING" ? 2 : 0) + structurePoints, 0, 100), 1);
   const order = short ? "sell-short limit" : "buy limit", turned = short ? "down" : "up";
   const label = t.status === "WAITING"
-    ? `${cfg.idea} Supertrend turned ${turned}; ${order} at the ${cfg.ema}, ${t.bars_left} ${cfg.bars} bar${t.bars_left === 1 ? "" : "s"} left`
+    ? `${cfg.idea} Supertrend turned ${turned}; ${order} at the ${cfg.ema}, ${t.bars_left} ${cfg.bars} bar${t.bars_left === 1 ? "" : "s"} left${waitingFar ? `; price is ${Math.abs(round((snapshot.price / t.limit - 1) * 100, 2))}% ${short ? "below" : "above"} the limit, so it fills only on a pullback` : ""}`
     : `${cfg.idea} Supertrend turned ${turned}; the ${cfg.ema} limit filled ${t.bars_since_fill === 0 ? `in the latest ${cfg.bars} bar` : `${t.bars_since_fill} ${cfg.bars} bar${t.bars_since_fill === 1 ? "" : "s"} ago`} and the trade is open`;
   return {
     symbol: snapshot.symbol, company: metadata.company || snapshot.symbol, sector: metadata.sector || "Unknown", direction: t.direction,
     currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
     price: snapshot.price, signal_close: t.entry, signal_as_of: t.signal_at, status: t.status, limit_price: t.limit, fill_at: t.fill_at, bars_since_fill: t.bars_since_fill, bars_left: t.bars_left,
     daily_aligned: dailyAligned, daily_adx: round(adx, 1), score, label,
+    ...(cfg.keepWaiting ? { waiting_far: waitingFar, price_from_limit_pct: round((snapshot.price / t.limit - 1) * 100, 2) } : {}),
     ...(cfg.structure ? { volume_profile: t.profile || null } : {}),
     ...(cfg.structure ? { structure_confirmations: confirmations, structure_against: against, structure_strong: confirmations === 2 && against === 0, structure_text: structureLabel(h1, m15, t.direction) } : {}),
     atr_14: t.atr, atr_14_pct: round(t.atr / t.entry * 100, 2),
@@ -1777,7 +1784,10 @@ async function attachIntraday15(snapshots) {
     snapshot.intraday_15m = entry;
   }
 }
-async function buildIntraday15Scan(snapshots, metadata) {
+async function buildIntraday15Scan(snapshots, metadata, now = new Date()) {
+  // Intraday trades close by the end of the day, so after the close (and on weekends and holidays) the section is empty instead of listing a trade as open. No 5-minute bars are fetched then.
+  const clock = marketClock(MARKETS.US.tz, now), minutes = Number(clock.hour) * 60 + Number(clock.minute);
+  if (!marketIsOpen(MARKETS.US, now) || minutes < 9 * 60 + 30 || minutes >= 16 * 60) return { available: true, experimental: true, market_closed: true, scanned: 0, long_count: 0, short_count: 0, waiting_count: 0, filled_count: 0, candidates: [], method: INTRADAY_15M.method };
   try {
     await attachIntraday15(snapshots);
     return buildIntradayScan(snapshots, metadata, INTRADAY_15M);
