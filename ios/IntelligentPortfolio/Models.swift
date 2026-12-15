@@ -147,8 +147,6 @@ struct DiscoveryResponse: Decodable, Sendable {
     let allMarketTrends: [MarketTrend]?
     let recentSetups: [RecentSetup]?
     let toolkitScan: ToolkitScan?
-    /// The Intraday trading scan: 1-hour idea, 15-minute entry. Absent on older server data and on non-US markets.
-    let intraday15Scan: IntradayScan?
     let patternScan: PatternScan?
     let ranking: RankedIdeas?
     let autoRefresh: Bool?
@@ -655,54 +653,6 @@ struct ToolkitPick: Decodable, Identifiable, Hashable, Sendable {
     let catcher: Double
     let bars: [DailyBar]?
     let overlays: SignalOverlays?
-}
-
-/// The Intraday trading scan (experimental, not backtested): the 1-hour Supertrend turned, entry is a limit at the 15-minute 20-EMA.
-struct IntradayScan: Decodable, Sendable {
-    let available: Bool
-    let reason: String?
-    let scanned: Int?
-    let longCount: Int?
-    let shortCount: Int?
-    let candidates: [IntradayPick]?
-    let method: String?
-}
-
-struct IntradayPick: Decodable, Identifiable, Hashable, Sendable {
-    var id: String { "\(symbol)-\(direction)" }
-    let symbol: String
-    let company: String
-    let direction: String
-    let currencySymbol: String?
-    let priceDecimals: Int?
-    let price: Double
-    /// The limit price while WAITING, the fill price once FILLED.
-    let signalClose: Double
-    let status: String
-    let barsLeft: Int?
-    let score: Double
-    let label: String
-    let stopPrice: Double
-    let target1: Double
-    let target2: Double
-    let target3: Double?
-    /// True when a waiting limit sits more than 1R from price, so it fills only on a pullback. Absent on older server data.
-    let waitingFar: Bool?
-    let priceFromLimitPct: Double?
-    /// Price-action structure (break of structure, change of character, breakout) on the 1-hour and 15-minute bars. Absent on older server data.
-    let structureConfirmations: Int?
-    let structureStrong: Bool?
-    let structureText: String?
-    /// Volume profile of the last week of 5-minute bars. Information only. Absent on older server data.
-    let volumeProfile: IntradayVolumeProfile?
-}
-
-struct IntradayVolumeProfile: Decodable, Hashable, Sendable {
-    let poc: Double
-    let val: Double
-    let vah: Double
-    let nextNode: Double?
-    let position: String
 }
 
 struct PatternScan: Decodable, Sendable {
