@@ -1,5 +1,6 @@
 // backtest62: does a trend-strength (ADX) regime gate improve the intraday scans? (research only; motivated by LuxAlgo screenshots where signals worked in "Trending" and whipsawed in "Ranging")
 //   node --max-old-space-size=12000 backtest62.mjs A    4-hour idea, 1-hour entry   (hourly bars 2023-12-13 to 2026-12-08, the shipped scan)
+//   node --max-old-space-size=12000 backtest62.mjs C    1-hour idea, 30-minute entry (same 5-minute data; 20 entry bars = 4 days horizon is 52 bars)
 //   node --max-old-space-size=12000 backtest62.mjs B    1-hour idea, 15-minute entry (5-minute bars 2026-08-18 to 2026-12-08, 73 days, the new Intraday trading scan)
 // Idea: Supertrend(10,3) turns up on the idea timeframe. Entry: buy limit at the entry-timeframe 20-EMA as it stood when the idea bar closed, valid for 8 entry bars, filled when a low trades 0.03% through it or a bar opens under it.
 // R = 2 x ATR(14) of entry bars; stop -1R, all out at 1R / 2R / 3R, otherwise the close of the last bar (20 days for A, 4 days for B). Long only, current S&P 500, price >= $50, average volume >= 1M, flips at least 12 entry bars apart per stock.
@@ -8,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { data as DAILY } from "./lib41.mjs";
 const MODE = process.argv[2] || "A";
-const CFG = MODE === "A" ? { file: "bars_1h.json", base: null, idea: 240, H: 140, name: "4-hour idea, 1-hour entry" } : { file: "bars_5m.json", base: 15, idea: 60, H: 104, name: "1-hour idea, 15-minute entry" };
+const CFG = MODE === "C" ? { file: "bars_5m.json", base: 30, idea: 60, H: 52, name: "1-hour idea, 30-minute entry" } : MODE === "A" ? { file: "bars_1h.json", base: null, idea: 240, H: 140, name: "4-hour idea, 1-hour entry" } : { file: "bars_5m.json", base: 15, idea: 60, H: 104, name: "1-hour idea, 15-minute entry" };
 const W = 8, TT = 0.0003, COST = 0.0002, GAP = 12;
 const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN, f2 = (x, p = 2) => Number.isFinite(x) ? x.toFixed(p) : "n/a";
 const sdv = a => { const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, a.length - 1)); };

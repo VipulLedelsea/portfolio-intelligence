@@ -166,13 +166,6 @@ struct ScannerView: View {
                     if let ranking = discovery.ranking, ranking.available {
                         RankedIdeasSection(ranking: ranking)
                     }
-                    if let intraday = discovery.intraday15Scan, intraday.available, let picks = intraday.candidates, !picks.isEmpty {
-                        ScannerBoxHeader(title: "Intraday trading",
-                                         chip: "\(picks.count) \(picks.count == 1 ? "idea" : "ideas")",
-                                         tint: AppTheme.sky)
-                            .padding(.top, 8)
-                        IntradayScanSection(picks: picks)
-                    }
                     if let toolkit = discovery.toolkitScan, toolkit.available {
                         let count = toolkit.longCount ?? 0
                         ScannerBoxHeader(title: "Trend toolkit",
@@ -760,7 +753,7 @@ private struct RankedRow: View {
             }
             StrategyTag(strategy: idea.strategy)
             Text(idea.plainReason).font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-            if let found = idea.chartPatterns, !found.isEmpty { LabelChips(chips: found.map(\.chip)) }
+            if !(idea.chartPatterns ?? []).isEmpty || !(idea.bookPatterns ?? []).isEmpty { LabelChips(chips: (idea.chartPatterns ?? []).map(\.chip) + (idea.bookPatterns ?? []).map(\.chip)) }
             HStack(alignment: .top, spacing: 8) {
                 FactColumn(title: "Price now", value: money(idea.price))
                 FactColumn(title: PlainWords.exitLabel(idea.direction), value: money(idea.stop))
@@ -921,6 +914,7 @@ struct RankedDetailSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .panel()
                     if let found = idea.chartPatterns, !found.isEmpty { ChartPatternsBlock(patterns: found, long: long, money: money) }
+                    if let book = idea.bookPatterns, !book.isEmpty { BookPatternsBlock(patterns: book, money: money) }
                     if let reading = idea.lorentzian { LorentzianBlock(reading: reading, long: long) }
                     block("When to get out", exitText)
                     if let filing = idea.filing, let text = filingText(filing) { block("Company news", text) }
@@ -1044,6 +1038,32 @@ struct RankedDetailSheet: View {
 }
 
 /// Chart patterns the stock is making, for information only: our own test found no pattern that beat random stocks given the same stop and target.
+/// The chart pattern book's patterns, each read on the time frame the book recommends. Information only.
+private struct BookPatternsBlock: View {
+    let patterns: [BookPatternReading]
+    let money: (Double) -> String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("More chart patterns").font(.headline)
+            ForEach(patterns, id: \.name) { pattern in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("\(pattern.name) · \(pattern.timeframe) chart").font(.subheadline.weight(.semibold))
+                        Text(pattern.bullish ? "bullish" : "bearish").font(.caption.weight(.semibold)).foregroundStyle(pattern.bullish ? AppTheme.mint : AppTheme.red)
+                    }
+                    Text("Triggered \(pattern.when) at \(money(pattern.signalPrice)). The pattern fails near \(money(pattern.stop)); its textbook target is \(money(pattern.target)).")
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text("Each pattern is read on the time frame the book recommends for it. We tested them there (4-hour and 1-hour on 3 years of hourly bars, 30- and 15-minute on 73 days, daily on 20 years): none beat random stocks given the same stop and target, and none counts toward the score, stop or ranking. 30- and 15-minute patterns use only a week of history.")
+                .font(.caption).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
 private struct ChartPatternsBlock: View {
     let patterns: [ChartPatternReading]
     let long: Bool
@@ -1116,72 +1136,6 @@ private struct LorentzianBlock: View {
 }
 
 /// The trend toolkit scan: every long where the Trend Catcher just turned up above a rising Smart Trail, with the stop, targets and the overlays on the chart.
-private struct IntradayScanSection: View {
-    let picks: [IntradayPick]
-
-    var body: some View {
-        VStack(spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "bolt.horizontal").foregroundStyle(AppTheme.sky)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("1-hour idea, 15-minute entry").font(.headline)
-                    Text("The 1-hour trend just turned. The entry is a limit at the 15-minute 20-EMA, good for 8 bars. The stop is 2 ATRs of 15-minute bars, and targets are 1R, 2R and 3R. A break of structure or change of character on the 1-hour or 15-minute bars adds to the strength. Close anything still open by the end of the day. Experimental: a 73-day backtest of this set-up found no edge, so treat it as a watch list, not a signal.")
-                        .font(.footnote).foregroundStyle(AppTheme.muted)
-                }
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panel()
-            ListFrame {
-                ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
-                    if index > 0 { RowDivider() }
-                    IntradayRow(pick: pick)
-                }
-            }
-        }
-    }
-}
-
-private struct IntradayRow: View {
-    let pick: IntradayPick
-    private var short: Bool { pick.direction == "SHORT" }
-    private func money(_ value: Double) -> String { PriceFormat.string(value, prefix: pick.currencySymbol, decimals: pick.priceDecimals) }
-    private var status: String {
-        if pick.status == "WAITING" {
-            let far = pick.waitingFar == true ? String(format: " · price %.1f%% %@ the limit, fills on a pullback", abs(pick.priceFromLimitPct ?? 0), short ? "below" : "above") : ""
-            return "\(short ? "Sell-short" : "Buy") limit \(money(pick.signalClose)) · \(pick.barsLeft ?? 0) of 8 bars left\(far)"
-        }
-        return "Filled at \(money(pick.signalClose)) · trade open"
-    }
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Monogram(symbol: pick.symbol, colour: AppTheme.sky)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("\(pick.symbol) · \(short ? "Short" : "Long")").font(.headline)
-                Text("\(pick.company) · \(Int(pick.score))/100").font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
-                Text(status).font(.caption2.weight(.semibold)).foregroundStyle(AppTheme.sky)
-                if let vp = pick.volumeProfile {
-                    Text("POC \(money(vp.poc)) · value area \(money(vp.val))–\(money(vp.vah)) · \(vp.position)\(vp.nextNode.map { " · next heavy level \(money($0))" } ?? "")")
-                        .font(.caption2).foregroundStyle(AppTheme.muted)
-                }
-                if let text = pick.structureText, !text.isEmpty {
-                    Text("\(pick.structureStrong == true ? "Strong · " : "")\(text)").font(.caption2).foregroundStyle(pick.structureStrong == true ? AppTheme.mint : AppTheme.muted)
-                }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 3) {
-                Text(money(pick.price)).font(.headline)
-                Text("Stop \(money(pick.stopPrice))").font(.caption).foregroundStyle(AppTheme.red)
-                Text("Target \(money(pick.target1))").font(.caption).foregroundStyle(AppTheme.mint)
-            }
-        }
-        .padding(.horizontal, 16).padding(.vertical, 12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 private struct ToolkitScanSection: View {
     let toolkit: ToolkitScan
     @State private var selected: ToolkitPick?

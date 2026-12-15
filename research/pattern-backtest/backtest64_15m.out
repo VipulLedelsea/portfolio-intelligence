@@ -1,0 +1,6 @@
+15m bars, 391 stocks, 2026-08-18 to 2026-12-08; patterns the book assigns to 15m: Triple top; Triple bottom; Rounding bottom; Rounding top
+
+Triple top                         n   623 win  54.9% avg  -0.11% R:R 0.7 | random win  55.9% | edge   0.01% (t   0.1, 69 days) | first half -0.16% (t -1.4) | second 0.18% (t 0.9)
+Triple bottom                      n   507 win  55.8% avg  -0.06% R:R 0.7 | random win  55.1% | edge  -0.00% (t  -0.0, 67 days) | first half 0.17% (t 0.9) | second -0.16% (t -0.7)
+Rounding bottom                    n  6891 win  53.1% avg   0.01% R:R 0.8 | random win  51.7% | edge   0.09% (t   1.5, 72 days) | first half -0.00% (t -0.0) | second 0.18% (t 1.8)
+Rounding top                       n  6483 win  51.9% avg   0.04% R:R 1.0 | random win  51.6% | edge   0.06% (t   1.0, 72 days) | first half -0.08% (t -1.7) | second 0.20% (t 1.8)
