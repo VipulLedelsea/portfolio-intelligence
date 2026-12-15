@@ -358,6 +358,7 @@ struct RankedIdea: Decodable, Identifiable, Hashable, Sendable {
     let lorentzian: LorentzianReading?
     /// Information only: classic chart patterns the stock is making (forming or just broken out). Absent on older server data.
     let chartPatterns: [ChartPatternReading]?
+    let bookPatterns: [BookPatternReading]?
     /// Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the chart. Absent on older server data.
     let overlays: SignalOverlays?
 }
@@ -470,6 +471,20 @@ struct ChartPatternReading: Decodable, Hashable, Sendable {
     var chip: String { "\(name) · \(broke ? "broke out" : "forming")" }
 }
 
+/// A pattern from the chart pattern book, read on the time frame the book recommends for it (Daily, 4H, 1H, 30m or 15m). Information only.
+struct BookPatternReading: Decodable, Hashable, Sendable {
+    let name: String
+    let bias: String
+    let timeframe: String
+    let barsAgo: Int
+    let signalPrice: Double
+    let stop: Double
+    let target: Double
+    var bullish: Bool { bias == "bullish" }
+    var when: String { barsAgo == 0 ? "now" : "\(barsAgo) bar\(barsAgo == 1 ? "" : "s") ago" }
+    var chip: String { "\(name) · \(timeframe) · \(when)" }
+}
+
 struct ChartPatternLine: Decodable, Hashable, Sendable {
     let d1: String
     let p1: Double
@@ -510,6 +525,7 @@ extension RankedIdea {
             let days = chartPatternDaysAgo ?? 0
             chips.append(days == 0 ? "\(pattern) · today" : "\(pattern) · \(days)d ago")
         }
+        if let book = bookPatterns, !book.isEmpty { chips.append(contentsOf: book.map(\.chip)) }
         if priorRunUp == true { chips.append("Ran up 20%+ first") }
         switch marketRegime {
         case "CORRECTION": chips.append("Market in correction")

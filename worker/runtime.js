@@ -2371,7 +2371,7 @@ function buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, p
     item.reason = rankRulesReason(item);
     item.sources = ["rules"];
     if (index < 12) item.bars = snapshots.get(item.symbol)?.chart_daily || [];
-    if (index < 12) { const key = `${item.market || "US"}:${item.symbol}`; item.lorentzian = lorentzianReading(LONG_DAILY_OHLC.get(key) || DAILY_OHLC.get(key)); item.chart_patterns = chartPatternReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); item.overlays = overlayReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); }
+    if (index < 12) { const key = `${item.market || "US"}:${item.symbol}`; item.lorentzian = lorentzianReading(LONG_DAILY_OHLC.get(key) || DAILY_OHLC.get(key)); item.chart_patterns = chartPatternReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); item.book_patterns = bookPatternsFor(key); item.overlays = overlayReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); }
     item.signals = ideaSignals(item, snapshots.get(item.symbol), trend);
     item.signal_tally = { for: item.signals.filter(x => x.reading === "for").length, against: item.signals.filter(x => x.reading === "against").length, neutral: item.signals.filter(x => x.reading === "neutral").length };
     item.evidence_id = item.evidence_key; // kept on the item: a ranking read back from storage no longer holds the RANK_EVIDENCE object itself
@@ -2960,8 +2960,8 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   if (market.id === "US" && ranking.items.length) {
     // Second pass with the SEC filing flags for the ideas that survived the first one.
     const top = [...new Set(ranking.items.slice(0, 12).map(item => item.symbol))];
-    const [filings] = await Promise.all([loadFilingFlags(env, [...new Set(ranking.items.map(item => item.symbol))]), loadLongDaily(top, market)]);
-    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`))) ranking = buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
+    const [filings] = await Promise.all([loadFilingFlags(env, [...new Set(ranking.items.map(item => item.symbol))]), loadLongDaily(top, market), loadBookPatterns(top, market)]);
+    if (filings.size || top.some(symbol => LONG_DAILY_OHLC.has(`US:${symbol}`) || BOOK_READINGS.has(`US:${symbol}`))) ranking = buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, filings, learnedRules, spy: indexSnapshots.get("SPY") });
   }
   const lateCandidates = allCandidates.filter(candidate => !candidate.entry_eligible);
   // When each fresh setup was first seen. There is no closing time: a setup leaves the list when its price runs away or the trend fails, not when time runs out.
@@ -3348,6 +3348,48 @@ async function loadLongDaily(symbols, market) {
       if (bars.length > 260) LONG_DAILY_OHLC.set(`US:${symbol}`, bars.slice(-LORENTZIAN_BARS).map(bar => ({ date: String(bar.date).slice(0, 10), open: bar.open, high: bar.high, low: bar.low, close: bar.close, volume: bar.volume })));
     }
   } catch { /* the reading falls back to the one-year bars */ }
+}
+// Information only: the book's chart patterns, each on the time frame the book gives it (worker/bookpatterns.js). Daily comes from the daily bars; 4-hour and 1-hour from three months of hourly bars;
+// 30- and 15-minute from one week of 5-minute bars (all Robinhood offers). Only the top ideas are read (two requests for all of them). Tested on those time frames, none beat random stocks (backtest63, backtest64).
+const BOOK_READINGS = new Map();
+function aggregateMinuteBars(bars5, minutes, now = Date.now()) {
+  const size = minutes * 60000, buckets = new Map();
+  for (const bar of bars5) { const t = Date.parse(bar.date); if (!Number.isFinite(t)) continue; const key = Math.floor(t / size); if (!buckets.has(key)) buckets.set(key, []); buckets.get(key).push(bar); }
+  const out = [];
+  for (const [key, group] of [...buckets].sort((a, b) => a[0] - b[0])) {
+    if (group.length < minutes / 5 || (key + 1) * size > now) continue;   // a bar needs all its 5-minute bars and must be finished
+    group.sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+    out.push({ date: new Date(key * size).toISOString(), open: group[0].open, close: group.at(-1).close, high: Math.max(...group.map(bar => bar.high)), low: Math.min(...group.map(bar => bar.low)), volume: group.reduce((sum, bar) => sum + bar.volume, 0) });
+  }
+  return out;
+}
+async function loadBookPatterns(symbols, market) {
+  if (market.id !== "US" || !symbols.length || typeof bookPatternReading !== "function") return;
+  try {
+    const encoded = encodeURIComponent(symbols.join(",")).replaceAll("%2C", ",");
+    const [hourPayload, fivePayload] = await Promise.all([
+      fetchJson(`${ROBINHOOD_HISTORICALS}?symbols=${encoded}&bounds=regular&interval=hour&span=3month`),
+      fetchJson(`${ROBINHOOD_HISTORICALS}?symbols=${encoded}&bounds=regular&interval=5minute&span=week`).catch(() => null),
+    ]);
+    const hourly = bySymbol(hourPayload), five = fivePayload ? bySymbol(fivePayload) : new Map();
+    for (const symbol of symbols) {
+      const found = [];
+      try {
+        const h = hourly.get(symbol) ? normalizeBars(hourly.get(symbol), "hour", market) : [];
+        if (h.length >= 60) { found.push(...(bookPatternReading(h, "1H") || [])); found.push(...(bookPatternReading(aggregateEntryBars(h, 4, market), "4H") || [])); }
+        const f = five.get(symbol) ? normalizeBars(five.get(symbol), "5minute", market).filter(bar => Date.parse(bar.date) <= Date.now() - 5 * 60000) : [];
+        if (f.length >= 300) { found.push(...(bookPatternReading(aggregateMinuteBars(f, 30), "30m") || [])); found.push(...(bookPatternReading(aggregateMinuteBars(f, 15), "15m") || [])); }
+      } catch { /* one stock's bars never fail the scan */ }
+      BOOK_READINGS.set(`US:${symbol}`, found);
+    }
+  } catch { /* the readout is a bonus; the ideas still show without it */ }
+}
+function bookPatternsFor(key) {
+  if (typeof bookPatternReading !== "function") return null;
+  try {
+    const rows = DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key), found = [...(bookPatternReading(rows, "Daily") || []), ...(BOOK_READINGS.get(key) || [])];
+    return found.length ? found : null;
+  } catch { return null; }
 }
 // Information only: classic chart patterns the stock is making (worker/chartpatterns.js). Nothing in the score, stop or exit reads it.
 function chartPatternReading(dailyBars) {

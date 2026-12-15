@@ -21,6 +21,8 @@ The public `discover` scanner loads the current S&P 500 constituent set and retu
 
 The scanner treats one-hour Supertrend as the source of truth for LONG versus SHORT. A live hourly flip is labeled `PROVISIONAL`, includes the prior confirmed direction, and receives a score penalty until that one-hour candle closes. Data-vendor differences can still produce small line-value differences.
 
+Top ideas also show **more chart patterns** (information only, `worker/bookpatterns.js`): the patterns in "The Chart Pattern Trading Book" that the daily readout does not cover, each read on the time frame the book recommends (daily, 4-hour, 1-hour, 30-minute, 15-minute; 4-hour and 1-hour from three months of hourly bars, 30- and 15-minute from the one week of 5-minute bars Robinhood serves) and shown if it triggered in the last three bars. Tested on those time frames (`research/pattern-backtest/backtest63.mjs`, `backtest64.mjs`), none beat random stocks given the same stop and target, so nothing in the score, stop or ranking reads them.
+
 The engine is intentionally read-only. It has no authenticated broker adapter, order preview, order submission, or cancellation endpoint. The locally running service does not inherit access to a connected brokerage account.
 
 Robinhood is used only as the market-data source for quotes and historical OHLCV bars. The service does not store Robinhood credentials, account data, positions, or order permissions.

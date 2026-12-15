@@ -753,7 +753,7 @@ private struct RankedRow: View {
             }
             StrategyTag(strategy: idea.strategy)
             Text(idea.plainReason).font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-            if let found = idea.chartPatterns, !found.isEmpty { LabelChips(chips: found.map(\.chip)) }
+            if !(idea.chartPatterns ?? []).isEmpty || !(idea.bookPatterns ?? []).isEmpty { LabelChips(chips: (idea.chartPatterns ?? []).map(\.chip) + (idea.bookPatterns ?? []).map(\.chip)) }
             HStack(alignment: .top, spacing: 8) {
                 FactColumn(title: "Price now", value: money(idea.price))
                 FactColumn(title: PlainWords.exitLabel(idea.direction), value: money(idea.stop))
@@ -914,6 +914,7 @@ struct RankedDetailSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .panel()
                     if let found = idea.chartPatterns, !found.isEmpty { ChartPatternsBlock(patterns: found, long: long, money: money) }
+                    if let book = idea.bookPatterns, !book.isEmpty { BookPatternsBlock(patterns: book, money: money) }
                     if let reading = idea.lorentzian { LorentzianBlock(reading: reading, long: long) }
                     block("When to get out", exitText)
                     if let filing = idea.filing, let text = filingText(filing) { block("Company news", text) }
@@ -1037,6 +1038,32 @@ struct RankedDetailSheet: View {
 }
 
 /// Chart patterns the stock is making, for information only: our own test found no pattern that beat random stocks given the same stop and target.
+/// The chart pattern book's patterns, each read on the time frame the book recommends. Information only.
+private struct BookPatternsBlock: View {
+    let patterns: [BookPatternReading]
+    let money: (Double) -> String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("More chart patterns").font(.headline)
+            ForEach(patterns, id: \.name) { pattern in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text("\(pattern.name) · \(pattern.timeframe) chart").font(.subheadline.weight(.semibold))
+                        Text(pattern.bullish ? "bullish" : "bearish").font(.caption.weight(.semibold)).foregroundStyle(pattern.bullish ? AppTheme.mint : AppTheme.red)
+                    }
+                    Text("Triggered \(pattern.when) at \(money(pattern.signalPrice)). The pattern fails near \(money(pattern.stop)); its textbook target is \(money(pattern.target)).")
+                        .font(.subheadline).foregroundStyle(.white.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text("Each pattern is read on the time frame the book recommends for it. We tested them there (4-hour and 1-hour on 3 years of hourly bars, 30- and 15-minute on 73 days, daily on 20 years): none beat random stocks given the same stop and target, and none counts toward the score, stop or ranking. 30- and 15-minute patterns use only a week of history.")
+                .font(.caption).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
 private struct ChartPatternsBlock: View {
     let patterns: [ChartPatternReading]
     let long: Bool
