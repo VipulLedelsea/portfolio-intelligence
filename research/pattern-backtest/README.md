@@ -767,3 +767,14 @@ The book (210 pages, marketing for a third-party algo service) lists 46 patterns
 - **Win rates are nothing like the book's 75% to 94%:** 23% to 60% with the book's own targets, and the same as the random stocks given the same stop and target. Most "wins" are just a wide stop and a close target.
 - **Not tested** (no precise rules in the book): Cypher, Shark, diamond, rounding top/bottom, bump-and-run. The detectors are our own reading of the descriptions, so a different reading could differ, but the whole family has now failed twice.
 - **Decision:** nothing added to the chart pattern readout; it stays information only. Output: `backtest63.out`.
+
+### The book's patterns on the book's own time frames (backtest64.mjs, 2026-12-15)
+
+`patterns64.mjs` is one detector for every pattern (our 11 plus rectangle, bear flag, pennants, triple top/bottom, channel breakout and bounce, expanding triangle, trendline bounce, rounding top/bottom, Gartley, Bat, Butterfly, Crab and Cypher), with percentage thresholds scaled to the bar size (ATR as a share of price against 2% on daily bars) and bar counts unchanged. `node --max-old-space-size=12000 backtest64.mjs 4H|1H|30m|15m` tests each pattern on the time frame the book gives it, with the same entry, stop, target and random-stock control as backtest63 (cost 0.02% a side, 40-bar limit). 4H and 1H use 3 years of hourly bars (current S&P 500, price >= $50, volume >= 1M; 4H built from hourly); 30m and 15m use only 73 days of 5-minute bars. Outputs: `backtest64_4H.out`, `_1H.out`, `_30m.out`, `_15m.out`. Daily-frame patterns (symmetrical triangle, channel bounce) are in backtests 43 and 63.
+
+- **Nothing has an edge on its own time frame.** 4H: 13 rows, best bullish bull flag +0.59% (t 0.9) and bearish Butterfly +0.70% (t 1.1, 57 events). 1H: 15 rows, best bullish Crab +0.60% (t 1.3, 41 events, first half only). 30m: Falling wedge +0.23% (t 1.2). 15m: Rounding bottom +0.09% (t 1.5). No row reaches |t| 3 with both halves agreeing.
+- **Negative ones:** short after a down rectangle on 4H -1.26% against random shorts (t -3.6, negative in both halves, 507 events), bear pennant on 1H -0.53% (t -2.5, both halves negative), inverse head and shoulders on 4H -1.02% (t -1.7).
+- **Win rates 28% to 55%**, close to the random stocks given the same stop and target, nowhere near the book's 75% to 94%.
+- **Thin samples:** the Bat (14 events on 30m) and most 30m/15m rows rest on 73 days of one market regime.
+- **Not tested** (no precise rules in the book): Shark, diamond, bump-and-run.
+- **Decision:** all of these may be shown as information only, labelled with their time frame and with this evidence; none feeds a score, stop or ranking.

@@ -1,0 +1,17 @@
+1H bars, 376 stocks, 2023-12-13 to 2026-12-08; patterns the book assigns to 1H: Bear flag; Bull pennant; Bear pennant; Double top; Rising wedge; Descending triangle; Ascending triangle; Expanding triangle, break up; Expanding triangle, break down; Gartley, bullish; Gartley, bearish; Crab, bullish; Crab, bearish; Trendline bounce, rising; Trendline bounce, falling
+
+Bear flag                          n   331 win  32.0% avg  -0.54% R:R 5.6 | random win  34.3% | edge  -0.29% (t  -1.1, 219 days) | first half 0.30% (t 0.7) | second -0.74% (t -2.2)
+Bull pennant                       n  1042 win  37.5% avg   0.05% R:R 3.5 | random win  40.1% | edge  -0.10% (t  -0.6, 411 days) | first half -0.15% (t -0.8) | second -0.05% (t -0.2)
+Bear pennant                       n   383 win  28.5% avg  -0.75% R:R 4.1 | random win  35.4% | edge  -0.53% (t  -2.5, 247 days) | first half -0.73% (t -2.6) | second -0.37% (t -1.2)
+Double top                         n   579 win  48.0% avg  -0.33% R:R 0.8 | random win  48.9% | edge   0.01% (t   0.0, 322 days) | first half -0.37% (t -1.4) | second 0.33% (t 0.9)
+Rising wedge                       n  5924 win  34.6% avg  -0.26% R:R 2.8 | random win  35.3% | edge  -0.03% (t  -0.6, 703 days) | first half -0.01% (t -0.2) | second -0.05% (t -0.6)
+Descending triangle                n  2243 win  44.7% avg  -0.23% R:R 1.5 | random win  46.3% | edge  -0.19% (t  -1.7, 583 days) | first half -0.15% (t -1.2) | second -0.21% (t -1.3)
+Ascending triangle                 n  2945 win  47.3% avg  -0.06% R:R 1.5 | random win  49.7% | edge  -0.13% (t  -1.3, 634 days) | first half -0.15% (t -1.1) | second -0.11% (t -0.8)
+Expanding triangle, break up       n  1537 win  53.9% avg   0.35% R:R 0.9 | random win  52.9% | edge   0.14% (t   0.8, 518 days) | first half 0.25% (t 1.2) | second 0.04% (t 0.2)
+Expanding triangle, break down     n  1135 win  44.7% avg  -0.53% R:R 0.9 | random win  46.3% | edge  -0.08% (t  -0.4, 459 days) | first half 0.30% (t 1.3) | second -0.37% (t -1.4)
+Gartley, bullish                   n   213 win  52.6% avg  -0.05% R:R 0.9 | random win  56.2% | edge  -0.07% (t  -0.5, 158 days) | first half -0.05% (t -0.3) | second -0.09% (t -0.4)
+Gartley, bearish                   n   261 win  53.6% avg  -0.10% R:R 0.9 | random win  54.2% | edge   0.03% (t   0.2, 194 days) | first half 0.15% (t 1.0) | second -0.11% (t -0.5)
+Crab, bullish                      n    41 win  46.3% avg   0.54% R:R 2.0 | random win  37.6% | edge   0.60% (t   1.3, 40 days) | first half 1.59% (t 1.8) | second -0.06% (t -0.1)
+Crab, bearish                      n    53 win  49.1% avg   0.59% R:R 1.9 | random win  42.6% | edge   0.32% (t   0.7, 48 days) | first half 0.26% (t 0.6) | second 0.38% (t 0.5)
+Trendline bounce, rising           n  5050 win  37.6% avg  -0.03% R:R 2.4 | random win  39.0% | edge  -0.02% (t  -0.5, 701 days) | first half -0.07% (t -1.1) | second 0.02% (t 0.2)
+Trendline bounce, falling          n  4600 win  33.9% avg  -0.22% R:R 2.4 | random win  35.2% | edge  -0.03% (t  -0.5, 709 days) | first half -0.07% (t -0.9) | second 0.01% (t 0.2)
