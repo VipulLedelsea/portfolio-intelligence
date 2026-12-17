@@ -148,6 +148,7 @@ struct DiscoveryResponse: Decodable, Sendable {
     let recentSetups: [RecentSetup]?
     let toolkitScan: ToolkitScan?
     let patternScan: PatternScan?
+    let earlyStartScan: EarlyStartScan?
     let ranking: RankedIdeas?
     let autoRefresh: Bool?
     let refreshedAt: String?
@@ -693,6 +694,40 @@ struct PatternScan: Decodable, Sendable {
     let breakdowns: [PatternPick]?
     let notice: String?
     let method: String?
+}
+
+/// The early start watch-list: stocks whose fast 4-hour trend line turned before the standard one. Information only, no entry, stop or target.
+struct EarlyStartScan: Decodable, Sendable {
+    let available: Bool
+    let reason: String?
+    let scanned: Int?
+    let longCount: Int?
+    let shortCount: Int?
+    let alignedCount: Int?
+    let candidates: [EarlyStartPick]?
+    let notice: String?
+    let method: String?
+}
+
+struct EarlyStartPick: Decodable, Identifiable, Hashable, Sendable {
+    var id: String { "\(symbol)-\(direction)" }
+    let symbol: String
+    let company: String
+    let sector: String
+    let currencySymbol: String?
+    let priceDecimals: Int?
+    let direction: String
+    let price: Double
+    let fastBarsAgo: Int
+    let label: String
+    let standardDirection: String
+    let standardBarsAgo: Int
+    let standardLine: Double?
+    let standardDistancePct: Double?
+    let dailyDirection: String?
+    let dailyAligned: Bool
+    let dailyAdx: Double?
+    let atr14Pct: Double?
 }
 
 struct PatternPick: Decodable, Identifiable, Hashable, Sendable {

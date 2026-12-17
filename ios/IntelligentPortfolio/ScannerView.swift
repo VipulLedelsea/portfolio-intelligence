@@ -265,6 +265,15 @@ struct ScannerView: View {
                             .padding(.top, 18)
                         PatternScanSection(pattern: pattern)
                     }
+
+                    if let early = discovery.earlyStartScan, early.available {
+                        let count = early.candidates?.count ?? 0
+                        ScannerBoxHeader(title: "Early start watch-list",
+                                         chip: count > 0 ? "Information only · \(count)" : "Information only",
+                                         tint: AppTheme.amber)
+                            .padding(.top, 18)
+                        EarlyStartSection(scan: early)
+                    }
                     }
                     ResearchFootnote().padding(.top, 8)
                 } else if model.isScanning {
@@ -1269,6 +1278,69 @@ private struct ToolkitDetailSheet: View {
 }
 
 /// The pattern scan: candlestick patterns on a breakout (long) or breakdown (short) day, with entry, stop, targets and every exit rule.
+/// Stocks whose fast 4-hour line has turned before the standard one. A watch-list only: no entry, stop or target, and nothing here is scored or logged.
+private struct EarlyStartSection: View {
+    let scan: EarlyStartScan
+
+    var body: some View {
+        let picks = scan.candidates ?? []
+        VStack(spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "eye.fill").foregroundStyle(AppTheme.amber)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("A watch-list, not a recommendation").font(.headline)
+                    Text(scan.notice ?? "The faster trend line turns sooner than the standard one, with more false starts. Information only.")
+                        .font(.footnote).foregroundStyle(AppTheme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel()
+            if picks.isEmpty {
+                Text("No stock has an early start right now.")
+                    .font(.footnote).foregroundStyle(AppTheme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                ListFrame {
+                    ForEach(Array(picks.enumerated()), id: \.element.id) { index, pick in
+                        if index > 0 { RowDivider() }
+                        EarlyStartRow(pick: pick)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct EarlyStartRow: View {
+    let pick: EarlyStartPick
+    private var tint: Color { pick.direction == "SHORT" ? AppTheme.red : AppTheme.mint }
+    private func ago(_ n: Int) -> String { n == 0 ? "this bar" : "\(n) bar\(n == 1 ? "" : "s") ago" }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Monogram(symbol: pick.symbol, colour: tint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(pick.symbol).font(.headline)
+                Text(pick.company).font(.caption).foregroundStyle(AppTheme.muted).lineLimit(1)
+                Text("Fast 4H line \(pick.direction == "SHORT" ? "down" : "up") \(ago(pick.fastBarsAgo))")
+                    .font(.caption2.weight(.semibold)).foregroundStyle(tint)
+                Text(pick.dailyAligned ? "Daily trend agrees" : "Daily trend \((pick.dailyDirection ?? "unknown").lowercased()), not yet agreeing")
+                    .font(.caption2).foregroundStyle(AppTheme.muted)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(PriceFormat.string(pick.price, prefix: pick.currencySymbol, decimals: pick.priceDecimals)).font(.headline)
+                Text(pick.direction == "SHORT" ? "Watch · short side" : "Watch · long side").font(.caption).foregroundStyle(tint)
+                if let adx = pick.dailyAdx { Text(String(format: "Daily ADX %.0f", adx)).font(.caption2).foregroundStyle(AppTheme.muted) }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct PatternScanSection: View {
     let pattern: PatternScan
     @State private var selected: PatternPick?
