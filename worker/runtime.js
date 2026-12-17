@@ -2959,6 +2959,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
   const intradayScan = market.id === "US" ? buildIntradayScan(snapshots, metadata) : null;
   const contrarianScan = market.id === "US" ? buildContrarianScan(snapshots, indexSnapshots.get("SPY"), metadata) : null;
   const patternScan = market.id === "US" ? buildPatternScan(snapshots, metadata) : null;
+  const earlyStartScan = market.id === "US" ? buildEarlyStartScan(snapshots, metadata) : null;
   const candidates = allCandidates.filter(candidate => candidate.entry_eligible);
   const learnedRules = await loadActiveLearnedRules(env);
   let ranking = buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, patternScan, snapshots, trend: trends[0], marketId: market.id, learnedRules, spy: indexSnapshots.get("SPY") });
@@ -3002,6 +3003,7 @@ async function discover(market = MARKETS.US, env = {}, previous = null) {
     intraday_scan: intradayScan,
     contrarian_scan: contrarianScan,
     pattern_scan: patternScan,
+    early_start_scan: earlyStartScan,
     ranking,
     direction_counts: { LONG: longCandidates.length, SHORT: shortCandidates.length },
     fresh_entry_count: candidates.length,
@@ -3460,6 +3462,38 @@ function earlyStartReading(snapshot, direction) {
   if (slow.direction !== direction) return { state: "early", bars: fast.bars_since_flip, text: `Early start: the fast 4-hour trend line turned ${way} ${ago(fast.bars_since_flip)}; the standard line has not yet`, chip: `Early start · fast 4H line up ${ago(fast.bars_since_flip)}`.replace("up", way) };
   if (slow.bars_since_flip <= EARLY_START_FRESH_BARS) return { state: "confirmed", bars: fast.bars_since_flip, text: `The fast 4-hour trend line turned ${way} ${ago(fast.bars_since_flip)}; the standard line confirmed ${ago(slow.bars_since_flip)}`, chip: null };
   return null;
+}
+// ---- Early start watch-list: every scanned stock whose fast 4-hour trend line (7, 2) has turned within the last few bars while the standard line (10, 3) has not ----
+// Information only, like the label it is built from: it is not a trade idea, is never logged to the track record and feeds no score, stop or ranking.
+// Stocks whose daily trend already agrees with the fast line come first, since a turn with the daily trend behind it is the less fragile one.
+const EARLY_WATCH_MAX = 30;
+function buildEarlyStartScan(snapshots, metadata) {
+  const ready = [...snapshots.values()].filter(snapshot => snapshot.fast_supertrend && snapshot.supertrend && snapshot.price > 0);
+  if (ready.length < 50) return { available: false, reason: "Not enough 4-hour history was returned." };
+  const picks = [];
+  for (const snapshot of ready) {
+    const fast = snapshot.fast_supertrend;
+    const reading = earlyStartReading(snapshot, fast.direction);
+    if (reading?.state !== "early") continue;
+    const meta = metadata.get(snapshot.symbol) || {}, slow = snapshot.supertrend, daily = snapshot.daily_supertrend?.direction || null;
+    picks.push({
+      symbol: snapshot.symbol, company: meta.company || snapshot.symbol, sector: meta.sector || "Unknown",
+      currency_symbol: snapshot.currency_symbol, price_decimals: snapshot.price_decimals ?? 2,
+      direction: fast.direction, price: snapshot.price, fast_bars_ago: reading.bars, label: reading.text,
+      standard_direction: slow.direction, standard_bars_ago: slow.bars_since_flip, standard_line: slow.value, standard_distance_pct: slow.distance_pct,
+      daily_direction: daily, daily_aligned: daily === fast.direction, daily_adx: snapshot.daily_adx?.value ?? null,
+      atr_14_pct: snapshot.atr_14 > 0 ? round(snapshot.atr_14 / snapshot.price * 100, 2) : null,
+    });
+  }
+  picks.sort((a, b) => Number(b.daily_aligned) - Number(a.daily_aligned) || a.fast_bars_ago - b.fast_bars_ago || (b.daily_adx ?? 0) - (a.daily_adx ?? 0) || a.symbol.localeCompare(b.symbol));
+  return {
+    available: true, information_only: true, scanned: ready.length,
+    long_count: picks.filter(p => p.direction === "LONG").length, short_count: picks.filter(p => p.direction === "SHORT").length,
+    aligned_count: picks.filter(p => p.daily_aligned).length,
+    candidates: picks.slice(0, EARLY_WATCH_MAX),
+    notice: EARLY_START_NOTE,
+    method: `Stocks whose fast 4-hour Supertrend (7, 2) turned within the last ${EARLY_START_FRESH_BARS} bars while the standard 4-hour Supertrend (10, 3) has not yet turned that way. Stocks whose daily trend already agrees are listed first, then the most recent turns. A watch-list, not a trade idea: no entry, stop or target is given, nothing here is scored or logged, and a stock leaves the list when the standard line catches up or the fast line turns back.`,
+  };
 }
 const STRUCTURE_NOTE = "Swings, BOS and CHoCH follow LuxAlgo's Smart Money Concepts logic. Backtests 59 and 66 (our rules and LuxAlgo's, daily to 1-hour bars): structure alone added nothing over random stocks; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
 function ideaSignals(item, snapshot, trend) {
