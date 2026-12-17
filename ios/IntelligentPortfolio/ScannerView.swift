@@ -887,7 +887,7 @@ struct RankedDetailSheet: View {
                                 .aspectRatio(1.5, contentMode: .fit)
                                 .frame(minHeight: 220, maxHeight: 440)
                             if showingOverlays, let ov = idea.overlays {
-                                Text("Our own Smart Trail (green or red line), Trend Catcher (blue line) and Reversal Zones (dashed bands), plus price structure: HH/HL/LH/LL swing labels, BOS (dashed) and CHoCH (dotted) lines where a close broke a swing, and 20-day breakouts. Information only. \(ov.summary)\(ov.structure.map { " " + $0.summary } ?? "") Backtests found no reliable edge from them.")
+                                Text("Our own Smart Trail (green or red line), Trend Catcher (blue line) and Reversal Zones (dashed bands), plus price structure: HH/HL/LH/LL swing labels, BOS (dashed) and CHoCH (dotted) lines where a close broke a swing (LuxAlgo's Smart Money Concepts logic, CC BY-NC-SA 4.0), and our own 20-day breakouts. Information only. \(ov.summary)\(ov.structure.map { " " + $0.summary } ?? "") Backtests found no reliable edge from them.")
                                     .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
                             }
                             if showingLorentzian && overlay != nil {

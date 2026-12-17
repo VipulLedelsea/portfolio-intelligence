@@ -1,9 +1,9 @@
-// Checks price-action structure (worker/structure.js) on made-up bars: swings, HH/HL, BOS, CHoCH, breakouts and the verdict for a long and a short.
+// Checks price-action structure (worker/luxsmc.js, LuxAlgo-derived swings/BOS/CHoCH, and worker/structure.js) on made-up bars: swings, HH/HL, BOS, CHoCH, breakouts and the verdict for a long and a short.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-const src = readFileSync(fileURLToPath(new URL("../worker/structure.js", import.meta.url)), "utf8");
-const { priceStructure, structureVerdict, structureScan } = new Function(`${src};return { priceStructure, structureVerdict, structureScan };`)();
+const src = readFileSync(fileURLToPath(new URL("../worker/luxsmc.js", import.meta.url)), "utf8") + "\n" + readFileSync(fileURLToPath(new URL("../worker/structure.js", import.meta.url)), "utf8");
+const { priceStructure, structureVerdict, structureScan, luxStructureScan } = new Function(`${src};return { priceStructure, structureVerdict, structureScan, luxStructureScan };`)();
 const bars = (closes, vol = 1e6) => closes.map((c, i) => ({ date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), open: c, high: c * 1.004, low: c * 0.996, close: c, volume: vol }));
 // zig-zag: legs of `leg` bars alternately up (`up` % a bar) and down (`down` % a bar)
 const zig = (start, legs, leg, up, down) => { const out = [start]; let p = start; for (let k = 0; k < legs; k++) for (let j = 0; j < leg; j++) { p *= 1 + (k % 2 === 0 ? up : -down) / 100; out.push(p); } return out; };

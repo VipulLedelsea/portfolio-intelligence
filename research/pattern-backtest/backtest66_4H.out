@@ -1,0 +1,33 @@
+LuxAlgo SMC port, 4H, 3 years of hourly bars, current S&P 500: 376 stocks, 31853 signals.
+
+=== bullish signals, long, target 1R ===
+swing CHoCH                              n    444 win  50.7% avg  -0.07% | random win  50.5% | edge   0.14% (t   0.3, 266 days) | first half 0.41% (t 0.5) | second -0.02% (t -0.0)
+swing BOS                                n    453 win  52.8% avg   0.63% | random win  52.7% | edge   0.06% (t   0.1, 279 days) | first half -0.69% (t -1.0) | second 0.60% (t 0.8)
+internal CHoCH                           n   5426 win  53.0% avg   0.43% | random win  52.8% | edge  -0.18% (t  -1.2, 638 days) | first half -0.10% (t -0.5) | second -0.25% (t -1.1)
+internal BOS                             n   5631 win  50.7% avg   0.19% | random win  50.7% | edge  -0.22% (t  -1.5, 634 days) | first half -0.30% (t -1.6) | second -0.16% (t -0.8)
+swing order block return                 n    108 win  50.9% avg   0.17% | random win  52.4% | edge   0.01% (t   0.0, 92 days) | first half -0.41% (t -0.7) | second 0.34% (t 0.7)
+internal order block return              n   4882 win  48.6% avg  -0.10% | random win  49.5% | edge  -0.06% (t  -0.9, 641 days) | first half 0.03% (t 0.3) | second -0.14% (t -1.7)
+
+=== bullish signals, long, target 2R ===
+swing CHoCH                              n    444 win  49.8% avg  -0.10% | random win  51.3% | edge  -0.56% (t  -1.0, 266 days) | first half 0.10% (t 0.1) | second -0.98% (t -1.5)
+swing BOS                                n    453 win  52.5% avg   0.84% | random win  51.1% | edge   0.62% (t   1.1, 279 days) | first half 0.32% (t 0.5) | second 0.83% (t 0.9)
+internal CHoCH                           n   5426 win  45.6% avg   0.58% | random win  45.9% | edge  -0.27% (t  -1.6, 638 days) | first half -0.50% (t -2.1) | second -0.08% (t -0.3)
+internal BOS                             n   5631 win  43.4% avg   0.23% | random win  43.6% | edge  -0.36% (t  -2.1, 634 days) | first half -0.28% (t -1.2) | second -0.42% (t -1.7)
+swing order block return                 n    108 win  39.8% avg   0.40% | random win  37.6% | edge   0.36% (t   0.6, 92 days) | first half -0.71% (t -1.0) | second 1.22% (t 1.4)
+internal order block return              n   4882 win  34.2% avg  -0.10% | random win  36.1% | edge  -0.15% (t  -1.6, 641 days) | first half -0.11% (t -0.7) | second -0.18% (t -1.7)
+
+=== bearish signals, short, target 1R ===
+swing CHoCH                              n    475 win  45.9% avg  -0.77% | random win  45.5% | edge  -0.02% (t  -0.0, 251 days) | first half 0.33% (t 0.5) | second -0.23% (t -0.4)
+swing BOS                                n    260 win  39.6% avg  -2.08% | random win  40.8% | edge  -0.13% (t  -0.2, 182 days) | first half -0.52% (t -0.6) | second 0.18% (t 0.2)
+internal CHoCH                           n   5451 win  47.4% avg  -0.47% | random win  47.7% | edge  -0.03% (t  -0.2, 626 days) | first half -0.13% (t -0.6) | second 0.04% (t 0.2)
+internal BOS                             n   4095 win  46.0% avg  -0.74% | random win  47.0% | edge  -0.02% (t  -0.1, 593 days) | first half 0.19% (t 0.7) | second -0.18% (t -0.9)
+swing order block return                 n     96 win  54.2% avg   0.38% | random win  49.8% | edge   0.55% (t   1.5, 84 days) | first half 1.43% (t 2.1) | second 0.10% (t 0.2)
+internal order block return              n   4532 win  46.2% avg  -0.23% | random win  46.5% | edge   0.09% (t   1.4, 651 days) | first half 0.21% (t 2.3) | second -0.00% (t -0.0)
+
+=== bearish signals, short, target 2R ===
+swing CHoCH                              n    475 win  45.7% avg  -0.91% | random win  44.8% | edge   0.06% (t   0.1, 251 days) | first half 0.78% (t 1.2) | second -0.35% (t -0.6)
+swing BOS                                n    260 win  39.6% avg  -2.17% | random win  43.2% | edge  -0.49% (t  -0.8, 182 days) | first half -0.95% (t -1.1) | second -0.11% (t -0.1)
+internal CHoCH                           n   5451 win  39.6% avg  -0.70% | random win  39.5% | edge  -0.14% (t  -0.8, 626 days) | first half -0.40% (t -1.6) | second 0.06% (t 0.2)
+internal BOS                             n   4095 win  37.5% avg  -1.19% | random win  38.8% | edge  -0.10% (t  -0.5, 593 days) | first half 0.12% (t 0.4) | second -0.26% (t -1.1)
+swing order block return                 n     96 win  41.7% avg   0.71% | random win  30.4% | edge   1.26% (t   2.4, 84 days) | first half 3.12% (t 3.3) | second 0.27% (t 0.5)
+internal order block return              n   4532 win  31.2% avg  -0.34% | random win  32.1% | edge   0.01% (t   0.2, 651 days) | first half 0.11% (t 0.9) | second -0.06% (t -0.5)
