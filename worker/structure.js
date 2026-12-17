@@ -1,5 +1,6 @@
 // Price-action structure: swing highs and lows, higher-high / higher-low sequences, break of structure (BOS), change of character (CHoCH) and range
-// breakouts, read from completed daily bars. Every rule is our own and uses closes only (a wick through a level is not a break).
+// breakouts, read from completed daily bars. Swings, BOS and CHoCH use LuxAlgo's Smart Money Concepts logic (worker/luxsmc.js, CC BY-NC-SA 4.0, see NOTICE.md); the 20-day breakout is our own.
+// Closes only: a wick through a level is not a break. The description below of `structureScan` is our earlier own swing rule, now used only for the 20-day breakout and by research/backtest59.
 //   Swing        a bar whose high (low) is the highest (lowest) of the K bars on each side; confirmed K bars later, so nothing here looks ahead
 //   BOS          a close beyond the latest swing in the direction the structure is already running (a trend continuation)
 //   CHoCH        the first close beyond the latest swing against the running structure (a possible reversal); the structure then turns
@@ -45,28 +46,25 @@ function structureScan(h, l, c, v, K = 5, N = 20) {
 // { swings: [{ d, p, kind: "H" | "L", label }], events: [{ d, kind, level, from }], levels: { high, low }, breakout, state }
 function priceStructure(rows, show = 90) {
   const n = Array.isArray(rows) ? rows.length : 0;
-  if (n < 80) return null;
+  if (n < 80 || typeof luxStructureScan !== "function") return null;
   const h = rows.map(r => r.high), l = rows.map(r => r.low), c = rows.map(r => r.close), v = rows.map(r => Number(r.volume) || 0), d = rows.map(r => String(r.date).slice(0, 10));
-  const S = structureScan(h, l, c, v), t = n - 1, first = Math.max(0, n - show), r2 = x => Math.round(x * 100) / 100;
-  const swings = S.swings.filter(s => s.i >= first).slice(-10).map(s => ({ d: d[s.i], p: r2(s.price), kind: s.kind, label: s.label }));
-  const events = [];
-  for (let i = first; i < n; i++) {
-    if (!S.event[i]) continue;
-    const up = S.event[i] > 0, from = up ? S.shi[i] : S.sli[i];
-    events.push({ d: d[i], kind: Math.abs(S.event[i]) === 1 ? (up ? "BOS_UP" : "BOS_DOWN") : (up ? "CHOCH_UP" : "CHOCH_DOWN"), level: r2(up ? S.sh[i] : S.sl[i]), from: from >= 0 ? d[from] : d[first] });
-  }
+  // Swings, BOS and CHoCH come from LuxAlgo's Smart Money Concepts logic (worker/luxsmc.js, CC BY-NC-SA 4.0); the 20-day breakout is our own (structureScan).
+  const S = structureScan(h, l, c, v), X = luxStructureScan(h, l, c), t = n - 1, first = Math.max(0, n - show), r2 = x => Math.round(x * 100) / 100;
+  const kindOf = e => `${e.tag === "BOS" ? "BOS" : "CHOCH"}_${e.dir > 0 ? "UP" : "DOWN"}`;
+  const swings = X.swings.filter(s => s.i >= first).slice(-10).map(s => ({ d: d[s.i], p: r2(s.price), kind: s.kind, label: s.label }));
+  const events = X.events.filter(e => e.i >= first).map(e => ({ d: d[e.i], kind: kindOf(e), scope: e.scope, level: r2(e.level), from: e.from >= 0 ? d[e.from] : d[first] }));
   const recent = events.slice(-5);
   let breakout = null;
   for (let b = t; b >= Math.max(first, t - 9); b--) if (S.brk[b]) { breakout = { d: d[b], dir: S.brk[b] > 0 ? "UP" : "DOWN", age: t - b, volume: Boolean(S.brkVol[b]) }; break; }
-  const highs = S.swings.filter(s => s.kind === "H").slice(-2), lows = S.swings.filter(s => s.kind === "L").slice(-2);
+  const highs = X.swings.filter(s => s.kind === "H").slice(-2), lows = X.swings.filter(s => s.kind === "L").slice(-2);
   const sequence = highs.length === 2 && lows.length === 2
     ? (highs[1].price > highs[0].price && lows[1].price > lows[0].price ? "HH+HL" : highs[1].price < highs[0].price && lows[1].price < lows[0].price ? "LH+LL" : "MIXED") : "MIXED";
-  let last = null; for (let i = t; i >= 0 && i > t - 60; i--) if (S.event[i]) { last = { kind: Math.abs(S.event[i]) === 1 ? (S.event[i] > 0 ? "BOS_UP" : "BOS_DOWN") : (S.event[i] > 0 ? "CHOCH_UP" : "CHOCH_DOWN"), age: t - i, d: d[i] }; break; }
+  let last = null; for (let k = X.events.length - 1; k >= 0; k--) { const e = X.events[k]; if (e.i <= t - 60) break; last = { kind: kindOf(e), age: t - e.i, d: d[e.i] }; break; }
   return {
     swings, events: recent,
-    levels: { high: Number.isFinite(S.sh[t]) ? { p: r2(S.sh[t]), d: d[S.shi[t]] } : null, low: Number.isFinite(S.sl[t]) ? { p: r2(S.sl[t]), d: d[S.sli[t]] } : null },
+    levels: { high: Number.isFinite(X.sh[t]) ? { p: r2(X.sh[t]), d: d[X.shi[t]] } : null, low: Number.isFinite(X.sl[t]) ? { p: r2(X.sl[t]), d: d[X.sli[t]] } : null },
     breakout,
-    state: { trend: S.trend[t] === 1 ? "UP" : S.trend[t] === -1 ? "DOWN" : "NONE", sequence, last_event: last, close: r2(c[t]) },
+    state: { trend: X.trend[t] === 1 ? "UP" : X.trend[t] === -1 ? "DOWN" : "NONE", sequence, last_event: last, close: r2(c[t]) },
   };
 }
 

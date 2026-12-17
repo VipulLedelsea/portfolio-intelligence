@@ -3444,7 +3444,7 @@ function lorentzianStory(z, long) {
 // has been backtested here and what the test found, so an untested or no-edge indicator is weighed as such instead of being taken on faith.
 // Nothing here changes the rules score, a stop or an exit.
 const SIGNAL_UNTESTED = "Not backtested here: a weak signal.";
-const STRUCTURE_NOTE = "Backtest59 (802 daily Supertrend flips, 2006-2026): structure alone added nothing; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
+const STRUCTURE_NOTE = "Swings, BOS and CHoCH follow LuxAlgo's Smart Money Concepts logic. Backtests 59 and 66 (our rules and LuxAlgo's, daily to 1-hour bars): structure alone added nothing over random stocks; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
 function ideaSignals(item, snapshot, trend) {
   const long = item.direction === "LONG", sign = long ? 1 : -1, s = snapshot || {}, out = [];
   const add = (key, label, value, display, reading, evidence, meaning) => {

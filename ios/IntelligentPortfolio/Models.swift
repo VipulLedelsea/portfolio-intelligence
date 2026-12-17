@@ -437,7 +437,7 @@ struct StructureState: Decodable, Hashable, Sendable {
     let lastEvent: StructureLastEvent?
 }
 
-/// Our own price-action reading (worker/structure.js): swings, break of structure, change of character and 20-day breakouts. Information only.
+/// Price-action reading (worker/structure.js): swings, break of structure and change of character follow LuxAlgo's Smart Money Concepts logic (worker/luxsmc.js, CC BY-NC-SA 4.0); the 20-day breakout is ours. Information only.
 struct PriceStructure: Decodable, Hashable, Sendable {
     let swings: [StructureSwing]
     let events: [StructureEvent]
