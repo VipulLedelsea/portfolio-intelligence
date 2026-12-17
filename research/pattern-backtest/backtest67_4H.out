@@ -1,0 +1,47 @@
+Trend-start signals, 4H, 3 years of hourly bars, current S&P 500: 376 stocks, 80120 signals. Bars are 4-hour.
+
+##### UP trend starts (long) #####
+LAG AND FALSE STARTS (all signals)
+signal                       n    median bars origin->signal   median run (ATR)   median share of move used   false starts (origin lost in 20 bars)
+Supertrend (10,3) flip       6498       14      4.2      57%    18.4%
+Supertrend (7,2) flip       11192       16      3.6      54%    24.2%
+Supertrend (5,1.5) flip     16109       20      3.4      53%    26.9%
+internal CHoCH               5594       16      4.4      57%    19.5%
+swing CHoCH                   651       31      7.5      71%     5.7%
+
+QUALITY, stop 2 ATR, target 1R, vs 5 random stocks at the same bar
+Supertrend (10,3) flip     n   6498 win  53.2% avg   0.24% | random win  53.2% | edge  -0.13% (t  -1.3, 653 days) | first half  -0.12% (t -0.9) | second  -0.14% (t -1.0)
+Supertrend (7,2) flip      n  11192 win  53.9% avg   0.31% | random win  52.6% | edge  -0.10% (t  -1.3, 678 days) | first half  -0.18% (t -1.6) | second  -0.02% (t -0.2)
+Supertrend (5,1.5) flip    n  16109 win  53.0% avg   0.24% | random win  52.0% | edge   0.05% (t   0.8, 681 days) | first half   0.11% (t 1.2) | second  -0.00% (t -0.0)
+internal CHoCH             n   5594 win  52.3% avg   0.20% | random win  53.5% | edge  -0.22% (t  -2.3, 658 days) | first half  -0.26% (t -1.9) | second  -0.20% (t -1.4)
+swing CHoCH                n    651 win  49.5% avg  -0.03% | random win  51.0% | edge   0.03% (t   0.1, 328 days) | first half   0.44% (t 1.2) | second  -0.24% (t -0.9)
+
+QUALITY, stop 2 ATR, target 2R, vs 5 random stocks at the same bar
+Supertrend (10,3) flip     n   6498 win  38.2% avg   0.31% | random win  41.2% | edge  -0.24% (t  -1.8, 653 days) | first half  -0.27% (t -1.5) | second  -0.21% (t -1.1)
+Supertrend (7,2) flip      n  11192 win  39.0% avg   0.38% | random win  40.3% | edge  -0.16% (t  -1.6, 678 days) | first half  -0.26% (t -1.8) | second  -0.07% (t -0.6)
+Supertrend (5,1.5) flip    n  16109 win  38.4% avg   0.31% | random win  40.0% | edge  -0.05% (t  -0.6, 681 days) | first half  -0.04% (t -0.3) | second  -0.06% (t -0.5)
+internal CHoCH             n   5594 win  37.9% avg   0.28% | random win  40.9% | edge  -0.35% (t  -2.9, 658 days) | first half  -0.25% (t -1.5) | second  -0.42% (t -2.5)
+swing CHoCH                n    651 win  36.7% avg   0.03% | random win  37.8% | edge   0.28% (t   1.0, 328 days) | first half   0.99% (t 2.1) | second  -0.19% (t -0.5)
+
+##### DOWN trend starts (short) #####
+LAG AND FALSE STARTS (all signals)
+signal                       n    median bars origin->signal   median run (ATR)   median share of move used   false starts (origin lost in 20 bars)
+Supertrend (10,3) flip       6490       10      4.0      60%    23.7%
+Supertrend (7,2) flip       11207        9      3.3      56%    31.5%
+Supertrend (5,1.5) flip     16132       12      3.1      54%    34.7%
+internal CHoCH               5592       13      4.2      60%    24.5%
+swing CHoCH                   655       30      7.4      74%     4.9%
+
+QUALITY, stop 2 ATR, target 1R, vs 5 random stocks at the same bar
+Supertrend (10,3) flip     n   6490 win  46.4% avg  -0.38% | random win  47.6% | edge  -0.10% (t  -0.9, 647 days) | first half  -0.10% (t -0.7) | second  -0.09% (t -0.6)
+Supertrend (7,2) flip      n  11207 win  46.8% avg  -0.32% | random win  47.5% | edge  -0.02% (t  -0.3, 671 days) | first half  -0.08% (t -0.7) | second   0.03% (t 0.2)
+Supertrend (5,1.5) flip    n  16132 win  47.2% avg  -0.28% | random win  47.5% | edge   0.02% (t   0.2, 678 days) | first half  -0.03% (t -0.3) | second   0.06% (t 0.6)
+internal CHoCH             n   5592 win  47.7% avg  -0.26% | random win  47.9% | edge   0.02% (t   0.2, 645 days) | first half  -0.07% (t -0.5) | second   0.09% (t 0.6)
+swing CHoCH                n    655 win  49.5% avg  -0.16% | random win  48.3% | edge   0.15% (t   0.6, 300 days) | first half   0.50% (t 1.3) | second  -0.05% (t -0.1)
+
+QUALITY, stop 2 ATR, target 2R, vs 5 random stocks at the same bar
+Supertrend (10,3) flip     n   6490 win  32.5% avg  -0.51% | random win  35.6% | edge  -0.03% (t  -0.2, 647 days) | first half  -0.05% (t -0.2) | second  -0.02% (t -0.1)
+Supertrend (7,2) flip      n  11207 win  32.5% avg  -0.49% | random win  34.2% | edge  -0.06% (t  -0.6, 671 days) | first half  -0.09% (t -0.7) | second  -0.03% (t -0.2)
+Supertrend (5,1.5) flip    n  16132 win  32.8% avg  -0.45% | random win  34.2% | edge  -0.03% (t  -0.3, 678 days) | first half   0.01% (t 0.1) | second  -0.06% (t -0.5)
+internal CHoCH             n   5592 win  33.3% avg  -0.41% | random win  34.9% | edge   0.06% (t   0.4, 645 days) | first half  -0.01% (t -0.0) | second   0.11% (t 0.6)
+swing CHoCH                n    655 win  34.4% avg  -0.54% | random win  34.2% | edge   0.19% (t   0.6, 300 days) | first half   1.29% (t 2.4) | second  -0.41% (t -1.1)
