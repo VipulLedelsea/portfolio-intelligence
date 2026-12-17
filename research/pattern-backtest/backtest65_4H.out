@@ -1,0 +1,37 @@
+Order blocks, 4H, 3 years of hourly bars, current S&P 500: 376 stocks, 3541 block returns.
+
+=== bullish blocks, long, target 1R, stop beyond the far edge of the zone ===
+all blocks (main)                        n   1837 win  47.3% avg  -0.09% | random win  48.4% | edge  -0.07% (t  -0.8, 577 days) | first half 0.18% (t 1.6) | second -0.26% (t -2.1)
+sweep + fair value gap, grade A (main)   n     50 win  34.0% avg  -1.19% | random win  50.8% | edge  -1.35% (t  -2.7, 40 days) | first half -1.44% (t -2.7) | second -1.31% (t -1.8)
+swept a nearby low/high                  n    144 win  48.6% avg  -0.36% | random win  45.8% | edge  -0.13% (t  -0.5, 100 days) | first half 0.21% (t 0.5) | second -0.33% (t -1.0)
+fair value gap in the leg                n    405 win  48.1% avg  -0.13% | random win  47.7% | edge  -0.15% (t  -0.9, 270 days) | first half 0.06% (t 0.3) | second -0.33% (t -1.3)
+with the 50-bar trend                    n   1726 win  47.5% avg  -0.07% | random win  49.0% | edge  -0.07% (t  -0.7, 567 days) | first half 0.01% (t 0.1) | second -0.13% (t -1.0)
+discount/premium side of the range       n    568 win  50.5% avg  -0.01% | random win  50.5% | edge  -0.17% (t  -1.3, 352 days) | first half -0.18% (t -1.0) | second -0.16% (t -0.9)
+trend + discount/premium                 n    457 win  52.1% avg   0.09% | random win  52.5% | edge  -0.16% (t  -1.1, 306 days) | first half -0.16% (t -0.8) | second -0.16% (t -0.8)
+
+=== bullish blocks, long, target 2R, stop beyond the far edge of the zone ===
+all blocks (main)                        n   1837 win  33.2% avg  -0.02% | random win  35.3% | edge  -0.10% (t  -0.9, 577 days) | first half -0.05% (t -0.3) | second -0.15% (t -0.9)
+sweep + fair value gap, grade A (main)   n     50 win  24.0% avg  -1.06% | random win  36.0% | edge  -1.28% (t  -3.0, 40 days) | first half -1.14% (t -1.8) | second -1.35% (t -2.4)
+swept a nearby low/high                  n    144 win  36.8% avg   0.07% | random win  34.9% | edge   0.37% (t   0.9, 100 days) | first half 0.95% (t 1.4) | second 0.03% (t 0.1)
+fair value gap in the leg                n    405 win  33.6% avg   0.03% | random win  36.2% | edge  -0.09% (t  -0.5, 270 days) | first half 0.19% (t 0.6) | second -0.32% (t -1.2)
+with the 50-bar trend                    n   1726 win  33.4% avg   0.01% | random win  36.1% | edge  -0.11% (t  -1.0, 567 days) | first half -0.09% (t -0.5) | second -0.13% (t -0.8)
+discount/premium side of the range       n    568 win  37.3% avg   0.14% | random win  37.8% | edge  -0.11% (t  -0.6, 352 days) | first half -0.24% (t -0.8) | second -0.03% (t -0.1)
+trend + discount/premium                 n    457 win  39.2% avg   0.30% | random win  37.0% | edge  -0.04% (t  -0.2, 306 days) | first half -0.14% (t -0.4) | second 0.02% (t 0.1)
+
+=== bearish blocks, short, target 1R, stop beyond the far edge of the zone ===
+all blocks (main)                        n   1704 win  46.3% avg  -0.22% | random win  45.3% | edge   0.03% (t   0.3, 556 days) | first half 0.04% (t 0.3) | second 0.01% (t 0.1)
+sweep + fair value gap, grade A (main)   n     59 win  45.8% avg   0.35% | random win  47.8% | edge   0.37% (t   0.8, 57 days) | first half 0.61% (t 1.0) | second -0.13% (t -0.2)
+swept a nearby low/high                  n    169 win  50.3% avg   0.37% | random win  44.9% | edge   0.61% (t   2.4, 140 days) | first half 0.53% (t 1.7) | second 0.72% (t 1.7)
+fair value gap in the leg                n    376 win  44.1% avg  -0.34% | random win  45.2% | edge  -0.11% (t  -0.6, 265 days) | first half -0.10% (t -0.4) | second -0.12% (t -0.5)
+with the 50-bar trend                    n   1541 win  46.7% avg  -0.19% | random win  45.7% | edge   0.07% (t   0.7, 533 days) | first half 0.12% (t 0.8) | second 0.03% (t 0.2)
+discount/premium side of the range       n    720 win  48.1% avg  -0.09% | random win  45.8% | edge   0.10% (t   0.9, 373 days) | first half 0.10% (t 0.7) | second 0.10% (t 0.6)
+trend + discount/premium                 n    557 win  49.6% avg   0.02% | random win  47.4% | edge   0.13% (t   0.9, 321 days) | first half 0.02% (t 0.1) | second 0.23% (t 1.1)
+
+=== bearish blocks, short, target 2R, stop beyond the far edge of the zone ===
+all blocks (main)                        n   1704 win  32.5% avg  -0.20% | random win  32.1% | edge   0.06% (t   0.5, 556 days) | first half 0.14% (t 0.7) | second -0.01% (t -0.1)
+sweep + fair value gap, grade A (main)   n     59 win  32.2% avg   0.95% | random win  36.6% | edge   0.61% (t   0.9, 57 days) | first half 0.85% (t 1.0) | second 0.12% (t 0.1)
+swept a nearby low/high                  n    169 win  35.5% avg   0.72% | random win  32.4% | edge   1.02% (t   2.5, 140 days) | first half 0.87% (t 1.5) | second 1.22% (t 2.0)
+fair value gap in the leg                n    376 win  30.3% avg  -0.42% | random win  30.8% | edge  -0.02% (t  -0.1, 265 days) | first half -0.06% (t -0.1) | second 0.01% (t 0.0)
+with the 50-bar trend                    n   1541 win  32.9% avg  -0.17% | random win  31.3% | edge   0.17% (t   1.4, 533 days) | first half 0.16% (t 0.9) | second 0.18% (t 1.1)
+discount/premium side of the range       n    720 win  34.3% avg   0.02% | random win  32.4% | edge   0.17% (t   1.0, 373 days) | first half 0.38% (t 1.4) | second -0.03% (t -0.1)
+trend + discount/premium                 n    557 win  36.1% avg   0.17% | random win  32.5% | edge   0.27% (t   1.4, 321 days) | first half 0.45% (t 1.5) | second 0.10% (t 0.4)

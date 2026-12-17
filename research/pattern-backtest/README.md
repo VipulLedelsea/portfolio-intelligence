@@ -778,3 +778,12 @@ The book (210 pages, marketing for a third-party algo service) lists 46 patterns
 - **Thin samples:** the Bat (14 events on 30m) and most 30m/15m rows rest on 73 days of one market regime.
 - **Not tested** (no precise rules in the book): Shark, diamond, bump-and-run.
 - **Decision:** all of these may be shown as information only, labelled with their time frame and with this evidence; none feeds a score, stop or ranking.
+
+## Order blocks, built from LuxAlgo's published description (backtest65.mjs, 2026-12-17)
+
+LuxAlgo's Price Action Concepts draws "volumetric order blocks"; its code is not public, but its library describes the concept (displacement first, the last opposite candle before it is the block, zone = that candle's high-low range, entry on the first return, stop beyond the far edge, with optional grades: a liquidity sweep before the block, a fair value gap in the leg, higher-timeframe agreement, discount/premium). `node --max-old-space-size=12000 backtest65.mjs daily|4H|1H` builds our own version with rules fixed in advance (header of the script) and tests it against 5 random stocks at the same bar with the same stop and target (1R and 2R), long and short. Daily: 20 years, point-in-time S&P 500, 14,481 block returns. 4H and 1H: 3 years of hourly bars. The volume numbers on LuxAlgo's boxes (buy/sell activity inside the block) are not in the description's rules and were not tested. Outputs: `backtest65_daily.out`, `_4H.out`, `_1H.out`.
+
+- **No order block edge.** Pre-set main tests (all blocks, and sweep + fair value gap "grade A"), 24 rows (3 time frames x long/short x 1R/2R): best is daily bearish blocks, +0.13% at 1R (t 2.4) and +0.14% at 2R (t 2.1), but only in 2006-16 (second half t 0.8 and 1.0), and all-days shorts earn little in absolute terms (-0.40% average after costs). Everything else is within noise; grade A (sweep + gap) is tiny (302 to 468 events a side on daily) and not better.
+- **Exploratory grades (84 rows in all, expect several |t| >= 2 by chance):** 4H bearish blocks that swept a nearby high: +0.61% / +1.02% (t 2.4 / 2.5, 169 events, both halves positive) is the only repeat across halves, but it is one row of 84 on a small sample. Bullish grade A on 4H was -1.3% (t -3.0, 50 events).
+- **Win rates 28% to 50%**, the same as the random stocks given the same stop and target.
+- **Decision:** order blocks are not added to any score, stop or ranking, and not displayed. The 4H "swept high" bearish block is the one lead worth a fresh out-of-sample test when more hourly history exists.
