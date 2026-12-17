@@ -359,6 +359,8 @@ struct RankedIdea: Decodable, Identifiable, Hashable, Sendable {
     /// Information only: classic chart patterns the stock is making (forming or just broken out). Absent on older server data.
     let chartPatterns: [ChartPatternReading]?
     let bookPatterns: [BookPatternReading]?
+    /// Information only: the fast 4-hour trend line turned the idea's way before the standard one. Absent on older server data.
+    let earlyStart: EarlyStartReading?
     /// Information only: our own Smart Trail, Trend Catcher and Reversal Zones for the chart. Absent on older server data.
     let overlays: SignalOverlays?
 }
@@ -471,6 +473,14 @@ struct ChartPatternReading: Decodable, Hashable, Sendable {
     var chip: String { "\(name) · \(broke ? "broke out" : "forming")" }
 }
 
+/// The fast 4-hour trend line (7, 2) turned the idea's way within the last few 4-hour bars, before (`early`) or alongside (`confirmed`) the standard line. Information only.
+struct EarlyStartReading: Decodable, Hashable, Sendable {
+    let state: String
+    let bars: Int
+    let text: String
+    let chip: String?
+}
+
 /// A pattern from the chart pattern book, read on the time frame the book recommends for it (Daily, 4H, 1H, 30m or 15m). Information only.
 struct BookPatternReading: Decodable, Hashable, Sendable {
     let name: String
@@ -526,6 +536,7 @@ extension RankedIdea {
             chips.append(days == 0 ? "\(pattern) · today" : "\(pattern) · \(days)d ago")
         }
         if let book = bookPatterns, !book.isEmpty { chips.append(contentsOf: book.map(\.chip)) }
+        if let early = earlyStart?.chip { chips.append(early) }
         if priorRunUp == true { chips.append("Ran up 20%+ first") }
         switch marketRegime {
         case "CORRECTION": chips.append("Market in correction")
