@@ -958,6 +958,9 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
   const volumes = daily.map(row => row.volume);
   const supertrend = calculateSupertrend(signal, 10, 3, "4h");
   const dailySupertrend = calculateSupertrend(daily, 10, 3, "1d");
+  // Faster 4-hour trend line (7, 2) for the information-only "early start" label (backtest67); a copy of the rows, since the calculation writes onto them.
+  let fastSupertrend = null;
+  try { const f = calculateSupertrend(signal.map(row => ({ ...row })), 7, 2, "4h"); fastSupertrend = { period: 7, multiplier: 2, direction: f.direction, bars_since_flip: f.bars_since_flip }; } catch { fastSupertrend = null; }
   const dailyAdx = calculateAdx(daily, 14);
   const price = numeric(quote?.last_trade_price) || closes.at(-1);
   const logReturns = closes.slice(1).map((close, index) => Math.log(close / closes[index])).filter(Number.isFinite);
@@ -1005,6 +1008,7 @@ function snapshotFromPayload(symbol, dailyItem, signalItem, quote, market = MARK
     data_source: market.provider === "robinhood" ? "Robinhood" : "Market data provider",
     data_source_detail: market.provider === "robinhood" ? "Robinhood confirmed daily trend with regular-hours 4-hour entry candles; only completed bars are used" : `${market.label} confirmed daily trend with 4-hour entry candles from the market-data provider; only completed bars are used`,
     supertrend,
+    fast_supertrend: fastSupertrend,
     intraday: market.id === "US" ? intradayInputs(hourlyBars, supertrend) : null,
     daily_supertrend: dailySupertrend,
     daily_adx: dailyAdx,
@@ -2372,6 +2376,7 @@ function buildRanking({ candidates, toolkitScan, intradayScan, contrarianScan, p
     item.sources = ["rules"];
     if (index < 12) item.bars = snapshots.get(item.symbol)?.chart_daily || [];
     if (index < 12) { const key = `${item.market || "US"}:${item.symbol}`; item.lorentzian = lorentzianReading(LONG_DAILY_OHLC.get(key) || DAILY_OHLC.get(key)); item.chart_patterns = chartPatternReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); item.book_patterns = bookPatternsFor(key); item.overlays = overlayReading(DAILY_OHLC.get(key) || LONG_DAILY_OHLC.get(key)); }
+    item.early_start = earlyStartReading(snapshots.get(item.symbol), item.direction);
     item.signals = ideaSignals(item, snapshots.get(item.symbol), trend);
     item.signal_tally = { for: item.signals.filter(x => x.reading === "for").length, against: item.signals.filter(x => x.reading === "against").length, neutral: item.signals.filter(x => x.reading === "neutral").length };
     item.evidence_id = item.evidence_key; // kept on the item: a ranking read back from storage no longer holds the RANK_EVIDENCE object itself
@@ -3444,6 +3449,18 @@ function lorentzianStory(z, long) {
 // has been backtested here and what the test found, so an untested or no-edge indicator is weighed as such instead of being taken on faith.
 // Nothing here changes the rules score, a stop or an exit.
 const SIGNAL_UNTESTED = "Not backtested here: a weak signal.";
+const EARLY_START_NOTE = "Backtest67 (4-hour and 1-hour bars, 3 years): the faster trend line turns only about 0.6 to 0.8 ATR sooner than the standard one and about a quarter of its turns fail within 20 bars (18% for the standard line); bought at the next open it had no edge over random stocks. Information only.";
+const EARLY_START_FRESH_BARS = 6;
+// Information only: the faster 4-hour trend line (7, 2) has turned the idea's way within the last few 4-hour bars. `early` = the standard line (10, 3) has not turned yet,
+// `confirmed` = both have. Returns null otherwise. Nothing in the score, a stop or the ranking reads it.
+function earlyStartReading(snapshot, direction) {
+  const fast = snapshot?.fast_supertrend, slow = snapshot?.supertrend;
+  if (!fast || !slow || !["LONG", "SHORT"].includes(direction) || fast.direction !== direction || !(fast.bars_since_flip <= EARLY_START_FRESH_BARS)) return null;
+  const up = direction === "LONG", way = up ? "up" : "down", ago = n => n === 0 ? "this bar" : `${n} bar${n === 1 ? "" : "s"} ago`;
+  if (slow.direction !== direction) return { state: "early", bars: fast.bars_since_flip, text: `Early start: the fast 4-hour trend line turned ${way} ${ago(fast.bars_since_flip)}; the standard line has not yet`, chip: `Early start · fast 4H line up ${ago(fast.bars_since_flip)}`.replace("up", way) };
+  if (slow.bars_since_flip <= EARLY_START_FRESH_BARS) return { state: "confirmed", bars: fast.bars_since_flip, text: `The fast 4-hour trend line turned ${way} ${ago(fast.bars_since_flip)}; the standard line confirmed ${ago(slow.bars_since_flip)}`, chip: null };
+  return null;
+}
 const STRUCTURE_NOTE = "Swings, BOS and CHoCH follow LuxAlgo's Smart Money Concepts logic. Backtests 59 and 66 (our rules and LuxAlgo's, daily to 1-hour bars): structure alone added nothing over random stocks; a fresh 20-day breakout did a little better in both halves but within noise. A weak signal.";
 function ideaSignals(item, snapshot, trend) {
   const long = item.direction === "LONG", sign = long ? 1 : -1, s = snapshot || {}, out = [];
@@ -3492,6 +3509,7 @@ function ideaSignals(item, snapshot, trend) {
   if (f?.earnings_in_days != null && f.earnings_in_days >= 0 && f.earnings_in_days <= 21) add("earnings_in_days", "Days to earnings", f.earnings_in_days, `${f.earnings_in_days} days`, way(false, f.earnings_in_days <= 14), "A report inside the hold can gap the price either way.", "Days until the next earnings report.");
   if ((f?.cautions || []).length) add("filing_cautions", "Recent cautionary filings", f.cautions.length, String(f.cautions.length), "against", "The code already takes points off for these.", "Cautionary SEC filings in the last 30 days.");
   if (item.crowded === true) add("same_sector_crowded", "Same bet as a higher-ranked idea", "yes", "yes", "against", "A rule, not a test.", "Another idea in the same sector and direction ranks higher.");
+  if (item.early_start) add("early_start", "Early trend start (4-hour)", item.early_start.state, item.early_start.text, "neutral", EARLY_START_NOTE, "The faster 4-hour trend line turns sooner than the standard one, with more false starts.");
   if (item.chart_pattern) add("chart_pattern", "Chart pattern", String(item.chart_pattern).toLowerCase(), String(item.chart_pattern).toLowerCase(), "neutral", "Backtested: chart patterns showed no reliable edge.", "A classic chart pattern seen in the last few sessions.");
   // Price action: swing structure, break of structure / change of character and 20-day breakouts (worker/structure.js, backtest59). Read only, nothing in the score.
   const ps = item.overlays?.structure, verdict = ps && typeof structureVerdict === "function" ? structureVerdict(ps, item.direction) : null;
