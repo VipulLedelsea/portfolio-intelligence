@@ -578,6 +578,9 @@ private struct RankedIdeasSection: View {
                 Text(ranking.headline).font(.footnote).foregroundStyle(AppTheme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let desk = ranking.desk {
+                DeskBlock(desk: desk, ideas: ranking.items) { selected = $0 }
+            }
             if ranking.items.isEmpty {
                 Text("No ideas passed the checks right now.").font(.footnote).foregroundStyle(AppTheme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading).panel()
@@ -846,7 +849,7 @@ struct RankedDetailSheet: View {
                         FactColumn(title: PlainWords.exitLabel(idea.direction), value: money(idea.stop)).tile()
                         FactColumn(title: "Risk", value: PlainWords.risk(entry: idea.entry, stop: idea.stop, stopPct: idea.stopPct)).tile()
                     }
-                    if let judge = idea.debate?.judge { JudgeBlock(judge: judge) }
+                    if let judge = idea.debate?.judge { JudgeBlock(judge: judge, money: money) }
                     if let brief = idea.debate?.research { ResearchBlock(brief: brief) }
                     if candles.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
@@ -1695,6 +1698,7 @@ private struct DebateSection: View {
 /// The final judge's call, shown near the top of an idea: the decision, why, what it weighed and what would change it.
 private struct JudgeBlock: View {
     let judge: DebateJudge
+    let money: (Double) -> String
     @State private var showingWeights = false
 
     private var call: (text: String, colour: Color) {
@@ -1724,6 +1728,9 @@ private struct JudgeBlock: View {
                 if let conviction = judge.conviction { Text("\(conviction == "Med" ? "Medium" : conviction) conviction").font(.caption).foregroundStyle(AppTheme.muted) }
             }
             Text(judge.verdict).font(.callout).fixedSize(horizontal: false, vertical: true)
+            if let plan = judge.plan {
+                Text(plan.line(money)).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            }
             if let adjusted = judge.adjusted { Text(adjusted).font(.footnote).foregroundStyle(AppTheme.amber).fixedSize(horizontal: false, vertical: true) }
             note("Waiting for", judge.waitFor)
             note("Biggest risk", judge.keyRisk)
@@ -1790,6 +1797,52 @@ private struct ResearchBlock: View {
                 }
             }
             Text("Gathered by a bot from headlines, SEC filings and public market data on \(String(brief.checkedAt.prefix(10))). Headlines are reports, not checked facts.")
+                .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
+extension TradePlan {
+    /// The plan in one line: where to get in, where it is wrong, and what is at stake.
+    func line(_ money: (Double) -> String) -> String {
+        var text = (type == "LIMIT" ? "Limit order at \(money(entry))" : "Enter near \(money(entry))") + ". Out at \(money(stop)), a \(String(format: "%.1f", riskPct))% loss."
+        if let target { text += " First target \(money(target))" + (rewardToRisk.map { String(format: ", %.1f for each 1 risked.", $0) } ?? ".") }
+        return text
+    }
+}
+
+/// The judge's best trades across today's ideas, best first. Tapping one opens the idea.
+private struct DeskBlock: View {
+    let desk: DeskCall
+    let ideas: [RankedIdea]
+    let open: (RankedIdea) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(text: "Judge's best trades")
+            Text(desk.headline).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(desk.picks.enumerated()), id: \.element.id) { index, pick in
+                if let idea = ideas.first(where: { $0.id == pick.id }) {
+                    Button { open(idea) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(index + 1). \(pick.symbol) · \(pick.decision == "TAKE" ? "Worth taking" : "Wait for the price")")
+                                .font(.callout.weight(.semibold)).foregroundStyle(pick.decision == "TAKE" ? AppTheme.mint : AppTheme.amber)
+                            if let plan = pick.plan {
+                                Text(plan.line { PriceFormat.string($0, prefix: idea.currencySymbol, decimals: idea.priceDecimals) }).font(.footnote)
+                            }
+                            Text(pick.why).font(.footnote).foregroundStyle(AppTheme.muted)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Text("An AI's choice from the ideas below, not advice. Not yet proven to do better than the list. No orders are placed.")
                 .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

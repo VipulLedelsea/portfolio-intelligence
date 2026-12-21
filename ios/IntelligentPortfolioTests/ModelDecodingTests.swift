@@ -218,4 +218,11 @@ final class ModelDecodingTests: XCTestCase {
         XCTAssertEqual(brief.points.first?.side, "watch")
         XCTAssertEqual(brief.facts.first?.label, "Analyst ratings")
     }
+
+    func testDeskCallDecodes() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let desk = try decoder.decode(DeskCall.self, from: Data(#"{"headline":"h","chosen_at":"2026-12-21T22:00:00Z","picks":[{"id":"a","symbol":"AAA","decision":"WAIT","why":"w","plan":{"type":"LIMIT","entry":100,"stop":94,"risk_pct":6,"target":null,"reward_to_risk":null,"exit_rule":"x"}}]}"#.utf8))
+        XCTAssertEqual(desk.picks.first?.plan?.riskPct, 6)
+    }
 }

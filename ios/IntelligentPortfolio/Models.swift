@@ -180,6 +180,8 @@ struct RankedIdeas: Decodable, Sendable {
     let dataGaps: [String]
     let orderingNotes: String?
     let method: String?
+    /// The judge's best trades across the ideas. Absent on older server data.
+    let desk: DeskCall?
 }
 
 struct RankedReject: Decodable, Identifiable, Sendable {
@@ -238,12 +240,36 @@ struct DebateJudge: Decodable, Hashable, Sendable {
     let keyRisk: String?
     let waitFor: String?
     let adjusted: String?
+    let plan: TradePlan?
     let weighed: [JudgeWeight]?
     let leaning: String
     let verdict: String
     let wouldChangeMyMind: String?
     let strongestBull: String?
     let strongestBear: String?
+}
+
+/// How to enter a trade: NOW at the price now, or a LIMIT order at the signal price. Every price comes from the server's scanners.
+struct TradePlan: Decodable, Hashable, Sendable {
+    let type: String
+    let entry: Double
+    let stop: Double
+    let riskPct: Double
+    let target: Double?
+    let rewardToRisk: Double?
+}
+
+struct DeskPick: Decodable, Identifiable, Hashable, Sendable {
+    let id: String
+    let symbol: String
+    let decision: String
+    let plan: TradePlan?
+    let why: String
+}
+
+struct DeskCall: Decodable, Hashable, Sendable {
+    let headline: String
+    let picks: [DeskPick]
 }
 
 /// One point from the research bot's brief. side is for, against or watch.

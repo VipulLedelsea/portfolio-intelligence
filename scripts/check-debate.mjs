@@ -4,15 +4,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 const source = readFileSync(fileURLToPath(new URL("../worker/runtime.js", import.meta.url)), "utf8");
-const start = source.indexOf("// ---- Bull vs bear debate"), end = source.indexOf("const debateRowId");
+const start = source.indexOf("// ---- Bull vs bear debate"), end = source.indexOf("async function rankStoredScan");
 assert.ok(start > 0 && end > start, "The debate code block must exist");
 // marketStateFor lives outside this block (beside marketTrend), so the real function is lifted in with it.
 const stateStart = source.indexOf("function marketStateFor"), stateFor = source.slice(stateStart, source.indexOf("\n}\n", stateStart) + 3);
 assert.ok(stateStart > 0, "marketStateFor must exist");
 const code = `const round=(v,d=2)=>Math.round(v*10**d)/10**d;const WORKERS_AI_RANKING_MODEL="x";
 function parseModelJson(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");return JSON.parse(t.slice(a,b+1))}
-const cleanError=e=>String(e);\n${stateFor}\n${source.slice(start, end)}\nexport { debateFacts, runDebate, verifyDebateClaims, judgeCaseFile, verifyJudge, applyJudgeRules };`;
-const { debateFacts, runDebate, verifyDebateClaims, judgeCaseFile, verifyJudge, applyJudgeRules } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
+const cleanError=e=>String(e);\n${stateFor}\n${source.slice(start, end)}\nexport { debateFacts, runDebate, verifyDebateClaims, judgeCaseFile, verifyJudge, applyJudgeRules, tradePlans, verifyDesk, runDesk, mergeDebate, debateKey };`;
+const { debateFacts, runDebate, verifyDebateClaims, judgeCaseFile, verifyJudge, applyJudgeRules, tradePlans, verifyDesk, runDesk, mergeDebate, debateKey } = await import("data:text/javascript;base64," + Buffer.from(code).toString("base64"));
 const item = { symbol: "MPC", direction: "LONG", tag: "Pattern", alignment_score: 70, stop_pct: 11.5, rr_t1: 0.5, from_entry_atr: 0.2, age_days: 1, volume_ratio: null, atr_pct: 3.1, crowded: true,
   evidence: { ev_pct: 1.14, win_rate_pct: 72, n: 1010, experimental: false }, filing: { earnings_in_days: 5, earnings_confirmed: true, cautions: [] } };
 const facts = debateFacts(item, "DOWN");
@@ -75,4 +75,24 @@ assert.equal(applyJudgeRules(call, { ...item, strategy: "PATTERN", buy_range: { 
 assert.equal(applyJudgeRules(call, { ...item, strategy: "SUPERTREND", buy_range: { state: "EXTENDED" } }).decision, "TAKE", "trend ideas are not held to the buy range");
 assert.equal(applyJudgeRules(call, { ...item, evidence: { ...item.evidence, experimental: true } }).conviction, "Low");
 assert.equal(applyJudgeRules(null, item), null);
+// trade plans: the price now always, a limit back at the signal price only once the price has moved past it
+const trade = { ...item, price: 104, entry: 100, stop: 94, target_1: 112 };
+assert.deepEqual(tradePlans(trade).map(p => [p.type, p.entry, p.risk_pct, p.reward_to_risk]), [["NOW", 104, 9.62, 0.8], ["LIMIT", 100, 6, 2]]);
+assert.deepEqual(tradePlans({ ...trade, price: 99 }).map(p => p.type), ["NOW"]);
+assert.deepEqual(tradePlans({ ...trade, stop_hit: true }), []);
+assert.equal(applyJudgeRules(call, trade).plan.type, "NOW");
+const waits = applyJudgeRules({ ...call, entry_plan: "LIMIT" }, trade);
+assert.equal(waits.decision, "WAIT", "asking for the limit price is not taking it now"); assert.equal(waits.plan.entry, 100);
+assert.equal(applyJudgeRules(call, { ...trade, evidence: { ...item.evidence, ev_pct: -1 } }).plan, null);
+// the best-trades pick: only open calls, one per sector and direction, no invented numbers, and cash is an answer
+const open = [{ id: "a", sector: "Tech", direction: "LONG" }, { id: "b", sector: "Tech", direction: "LONG" }, { id: "c", sector: "Energy", direction: "LONG" }];
+const desk = verifyDesk({ headline: "Two to take.", picks: [{ id: "a", why: "Cleanest risk." }, { id: "b", why: "Also good." }, { id: "c", why: "It will rally soon." }, { id: "z", why: "Unknown." }] }, open, {});
+assert.deepEqual(desk.picks.map(p => p.id), ["a"]);
+assert.equal(verifyDesk({ headline: "Nothing.", picks: [] }, open, {}).headline, "No trade worth taking right now.");
+assert.equal(verifyDesk({}, open, {}), null);
+assert.deepEqual(await runDesk({}, [{ ...trade, debate: { judge: { decision: "PASS" } } }], "UP"), { headline: "No trade worth taking right now.", picks: [] }, "no open call needs no model");
+// a stored pick is shown only while its call still stands
+const stored = { items: { [trade.id]: { key: debateKey(trade), result: { judge: call } } }, desk: { headline: "One.", picks: [{ id: trade.id, why: "w" }], at: 0 } };
+assert.equal(mergeDebate({ items: [trade] }, stored).desk.picks[0].plan.type, "NOW");
+assert.equal(mergeDebate({ items: [{ ...trade, stop_hit: true }] }, stored).desk.picks.length, 0);
 console.log("Debate checks passed");
