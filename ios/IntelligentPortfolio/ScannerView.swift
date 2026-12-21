@@ -578,6 +578,9 @@ private struct RankedIdeasSection: View {
                 Text(ranking.headline).font(.footnote).foregroundStyle(AppTheme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let desk = ranking.desk {
+                DeskBlock(desk: desk, ideas: ranking.items) { selected = $0 }
+            }
             if ranking.items.isEmpty {
                 Text("No ideas passed the checks right now.").font(.footnote).foregroundStyle(AppTheme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading).panel()
@@ -846,6 +849,8 @@ struct RankedDetailSheet: View {
                         FactColumn(title: PlainWords.exitLabel(idea.direction), value: money(idea.stop)).tile()
                         FactColumn(title: "Risk", value: PlainWords.risk(entry: idea.entry, stop: idea.stop, stopPct: idea.stopPct)).tile()
                     }
+                    if let judge = idea.debate?.judge { JudgeBlock(judge: judge, money: money) }
+                    if let brief = idea.debate?.research { ResearchBlock(brief: brief) }
                     if candles.count > 1 {
                         VStack(alignment: .leading, spacing: 8) {
                             let overlay = idea.lorentzian.flatMap { LorentzianOverlay.make($0, candles: candles) }
@@ -1658,14 +1663,6 @@ private struct TodayHoldingsBlock: View {
 private struct DebateSection: View {
     let debate: Debate
 
-    private func leaning(_ judge: DebateJudge) -> String {
-        switch judge.leaning {
-        case "bull": return "Leans for the idea"
-        case "bear": return "Leans against the idea"
-        default: return "Even"
-        }
-    }
-
     private func claims(_ title: String, _ list: [DebateClaim], tint: Color, rebuttals: [DebateRebuttal]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.footnote.weight(.semibold)).foregroundStyle(tint)
@@ -1687,16 +1684,9 @@ private struct DebateSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionLabel(text: "The case for and against")
-            if let judge = debate.judge {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(leaning(judge)).font(.subheadline.weight(.semibold))
-                    Text(judge.verdict).font(.callout)
-                    if let change = judge.wouldChangeMyMind { Text("What would change this: " + change).font(.caption).foregroundStyle(AppTheme.muted) }
-                }
-            }
             claims("For", debate.bull, tint: AppTheme.mint, rebuttals: debate.rebuttals.bull)
             claims("Against", debate.bear, tint: AppTheme.red, rebuttals: debate.rebuttals.bear)
-            Text(debate.droppedClaims > 0 ? "\(debate.droppedClaims) point\(debate.droppedClaims == 1 ? " was" : "s were") left out because a figure didn't match the data. This reading doesn't change the strength." : "Every figure quoted was checked against the data. This reading doesn't change the strength.")
+            Text(debate.droppedClaims > 0 ? "\(debate.droppedClaims) point\(debate.droppedClaims == 1 ? " was" : "s were") left out because a figure didn't match the data." : "Every figure quoted was checked against the data.")
                 .font(.caption2).foregroundStyle(AppTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1704,6 +1694,161 @@ private struct DebateSection: View {
     }
 }
 
+
+/// The final judge's call, shown near the top of an idea: the decision, why, what it weighed and what would change it.
+private struct JudgeBlock: View {
+    let judge: DebateJudge
+    let money: (Double) -> String
+    @State private var showingWeights = false
+
+    private var call: (text: String, colour: Color) {
+        switch judge.decision {
+        case "TAKE": return ("Worth taking", AppTheme.mint)
+        case "WAIT": return ("Wait", AppTheme.amber)
+        case "PASS": return ("Pass", AppTheme.red)
+        default: return (judge.leaning == "bull" ? "Leans for the idea" : judge.leaning == "bear" ? "Leans against the idea" : "Even", AppTheme.muted)
+        }
+    }
+
+    private func weightColour(_ weight: String) -> Color {
+        weight == "against" ? AppTheme.red : weight == "noise" ? AppTheme.muted : AppTheme.mint
+    }
+
+    private func note(_ title: String, _ text: String?) -> some View {
+        Group {
+            if let text { Text(title + ": " + text).font(.footnote).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: "Final judge")
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(call.text).font(.title3.weight(.semibold)).foregroundStyle(call.colour)
+                if let conviction = judge.conviction { Text("\(conviction == "Med" ? "Medium" : conviction) conviction").font(.caption).foregroundStyle(AppTheme.muted) }
+            }
+            Text(judge.verdict).font(.callout).fixedSize(horizontal: false, vertical: true)
+            if let plan = judge.plan {
+                Text(plan.line(money)).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            }
+            if let adjusted = judge.adjusted { Text(adjusted).font(.footnote).foregroundStyle(AppTheme.amber).fixedSize(horizontal: false, vertical: true) }
+            note("Waiting for", judge.waitFor)
+            note("Biggest risk", judge.keyRisk)
+            note("What would change this", judge.wouldChangeMyMind)
+            if let weighed = judge.weighed, !weighed.isEmpty {
+                Button {
+                    withAnimation(.snappy(duration: 0.2)) { showingWeights.toggle() }
+                } label: {
+                    HStack {
+                        Text("How each reason was weighed").font(.subheadline.weight(.semibold))
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(AppTheme.muted)
+                            .rotationEffect(.degrees(showingWeights ? 180 : 0))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                if showingWeights {
+                    ForEach(weighed) { row in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(row.weight.capitalized).font(.caption.weight(.semibold)).foregroundStyle(weightColour(row.weight))
+                            Text(row.label).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                            Text(row.why).font(.footnote).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            Text("An AI's reading of the evidence, not advice. Its calls are still being tested and don't change the strength.")
+                .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
+/// The research bot's brief: what is going on at the company, with a link to each source.
+private struct ResearchBlock: View {
+    let brief: ResearchBrief
+
+    private func colour(_ side: String) -> Color { side == "for" ? AppTheme.mint : side == "against" ? AppTheme.red : AppTheme.amber }
+    private func title(_ side: String) -> String { side == "for" ? "For" : side == "against" ? "Against" : "Watch" }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(text: "Company research")
+            if let summary = brief.summary { Text(summary).font(.callout).fixedSize(horizontal: false, vertical: true) }
+            ForEach(brief.points) { point in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title(point.side)).font(.caption.weight(.semibold)).foregroundStyle(colour(point.side))
+                    Text(point.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    let source = [point.source, point.date].compactMap { $0 }.joined(separator: ", ")
+                    if let text = point.url, let url = URL(string: text), url.scheme == "https" {
+                        Link(source, destination: url).font(.caption)
+                    } else {
+                        Text(source).font(.caption).foregroundStyle(AppTheme.muted)
+                    }
+                }
+            }
+            ForEach(brief.facts) { fact in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(fact.label).font(.footnote.weight(.semibold))
+                    Text(fact.text).font(.footnote).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text("Gathered by a bot from headlines, SEC filings and public market data on \(String(brief.checkedAt.prefix(10))). Headlines are reports, not checked facts.")
+                .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
+
+extension TradePlan {
+    /// The plan in one line: where to get in, where it is wrong, and what is at stake.
+    func line(_ money: (Double) -> String) -> String {
+        var text = (type == "LIMIT" ? "Limit order at \(money(entry))" : "Enter near \(money(entry))") + ". Out at \(money(stop)), a \(String(format: "%.1f", riskPct))% loss."
+        if let target { text += " First target \(money(target))" + (rewardToRisk.map { String(format: ", %.1f for each 1 risked.", $0) } ?? ".") }
+        return text
+    }
+}
+
+/// The judge's best trades across today's ideas, best first. Tapping one opens the idea.
+private struct DeskBlock: View {
+    let desk: DeskCall
+    let ideas: [RankedIdea]
+    let open: (RankedIdea) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(text: "Judge's best trades")
+            Text(desk.headline).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            ForEach(Array(desk.picks.enumerated()), id: \.element.id) { index, pick in
+                if let idea = ideas.first(where: { $0.id == pick.id }) {
+                    Button { open(idea) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(index + 1). \(pick.symbol) · \(pick.decision == "TAKE" ? "Worth taking" : "Wait for the price")")
+                                .font(.callout.weight(.semibold)).foregroundStyle(pick.decision == "TAKE" ? AppTheme.mint : AppTheme.amber)
+                            if let plan = pick.plan {
+                                Text(plan.line { PriceFormat.string($0, prefix: idea.currencySymbol, decimals: idea.priceDecimals) }).font(.footnote)
+                            }
+                            Text(pick.why).font(.footnote).foregroundStyle(AppTheme.muted)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            Text("An AI's choice from the ideas below, not advice. Not yet proven to do better than the list. No orders are placed.")
+                .font(.caption2).foregroundStyle(AppTheme.muted).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .panel()
+    }
+}
 
 /// Shares that keep the loss at the stop within the user's risk limit, capped at 25% of the account. Settings live on this device only.
 enum SizingMath {
