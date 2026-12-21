@@ -115,17 +115,17 @@ struct TrackRecordPanel: View {
     /// Averages and win rates are held back until this many ideas have finished, because fewer swing by luck.
     private static let enough = 30
 
-    /// Finished ideas grouped by which way the for-and-against reading leaned. Shown once any such idea has finished.
+    /// Finished ideas grouped by the final judge's call. Shown once any such idea has finished.
     @ViewBuilder private var debateResults: some View {
         let rows = (record?.debate ?? []).filter { $0.summary.settledPicks > 0 }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                SectionLabel(text: "Results by the for-and-against reading")
+                SectionLabel(text: "Results by the final judge's call")
                 ForEach(rows) { row in
                     Text("\(row.label): \(row.summary.settledPicks) finished, \(percent(row.summary.averageReturnPct, signed: true)) average, \(percent(row.summary.winRatePct, signed: false)) made money")
                         .font(.footnote)
                 }
-                Text("This checks whether that reading means anything. It does not change any strength score.").font(.caption).foregroundStyle(AppTheme.muted)
+                Text("This checks whether those calls mean anything. It does not change any strength score.").font(.caption).foregroundStyle(AppTheme.muted)
             }
         }
     }

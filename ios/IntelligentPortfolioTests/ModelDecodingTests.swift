@@ -199,4 +199,23 @@ final class ModelDecodingTests: XCTestCase {
         // A real moment (a sale) stays a moment.
         XCTAssertEqual(CalendarDay.date(from: "2026-11-10T15:45:00.000Z"), PairingExpiryParser.date(from: "2026-11-10T15:45:00.000Z"))
     }
+
+    func testFinalJudgeDecodesAndOlderLeanStillDecodes() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let new = try decoder.decode(DebateJudge.self, from: Data(#"{"decision":"WAIT","conviction":"Low","verdict":"v","key_risk":"r","wait_for":"w","would_change_my_mind":"c","adjusted":null,"leaning":"even","weighed":[{"id":"I1","label":"Toolkit idea","weight":"decisive","why":"y"}]}"#.utf8))
+        XCTAssertEqual(new.decision, "WAIT")
+        XCTAssertEqual(new.weighed?.first?.weight, "decisive")
+        XCTAssertEqual(new.waitFor, "w")
+        let old = try decoder.decode(DebateJudge.self, from: Data(#"{"leaning":"bear","verdict":"v","would_change_my_mind":null,"strongest_bull":"B1","strongest_bear":null}"#.utf8))
+        XCTAssertNil(old.decision)
+    }
+
+    func testResearchBriefDecodes() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let brief = try decoder.decode(ResearchBrief.self, from: Data(#"{"checked_at":"2026-12-21T21:30:00Z","summary":null,"points":[{"id":"P1","side":"watch","text":"t","source":"News headline","url":null,"date":"2026-12-16"}],"facts":[{"id":"A1","label":"Analyst ratings","text":"1 buy"}]}"#.utf8))
+        XCTAssertEqual(brief.points.first?.side, "watch")
+        XCTAssertEqual(brief.facts.first?.label, "Analyst ratings")
+    }
 }

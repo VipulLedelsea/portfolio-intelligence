@@ -223,12 +223,51 @@ struct DebateRebuttals: Decodable, Hashable, Sendable {
     let bear: [DebateRebuttal]
 }
 
+/// One thing the final judge weighed: a scanner's idea, a signal or an argument. weight is decisive, supports, against or noise.
+struct JudgeWeight: Decodable, Identifiable, Hashable, Sendable {
+    let id: String
+    let label: String
+    let weight: String
+    let why: String
+}
+
+/// The final judge's call on the idea. decision and the fields after it are absent on older server data, which only had a lean.
 struct DebateJudge: Decodable, Hashable, Sendable {
+    let decision: String?
+    let conviction: String?
+    let keyRisk: String?
+    let waitFor: String?
+    let adjusted: String?
+    let weighed: [JudgeWeight]?
     let leaning: String
     let verdict: String
     let wouldChangeMyMind: String?
     let strongestBull: String?
     let strongestBear: String?
+}
+
+/// One point from the research bot's brief. side is for, against or watch.
+struct ResearchPoint: Decodable, Identifiable, Hashable, Sendable {
+    let id: String
+    let side: String
+    let text: String
+    let source: String
+    let url: String?
+    let date: String?
+}
+
+struct ResearchFigure: Decodable, Identifiable, Hashable, Sendable {
+    let id: String
+    let label: String
+    let text: String
+}
+
+/// What the research bot found on the company: news, filings, earnings, analyst ratings and short interest.
+struct ResearchBrief: Decodable, Hashable, Sendable {
+    let checkedAt: String
+    let summary: String?
+    let points: [ResearchPoint]
+    let facts: [ResearchFigure]
 }
 
 /// The bull versus bear debate on one of the top ideas. Claims that did not match the data were dropped; droppedClaims counts them.
@@ -237,6 +276,7 @@ struct Debate: Decodable, Hashable, Sendable {
     let bear: [DebateClaim]
     let rebuttals: DebateRebuttals
     let judge: DebateJudge?
+    let research: ResearchBrief?
     let droppedClaims: Int
 }
 
